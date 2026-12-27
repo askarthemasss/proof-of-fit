@@ -5,10 +5,10 @@ from .evidence import sha_file
 class Article(HTMLParser):
     def __init__(self):super().__init__();self.depth=0;self.chunks=[];self.skip=0
     def handle_starttag(self,tag,attrs):
-        if tag=="article": self.depth+=1
+        if tag in {"article","main"}: self.depth+=1
         if tag in {"script","style"}:self.skip+=1
     def handle_endtag(self,tag):
-        if tag=="article" and self.depth:self.depth-=1
+        if tag in {"article","main"} and self.depth:self.depth-=1
         if tag in {"script","style"} and self.skip:self.skip-=1
     def handle_data(self,data):
         if self.depth and not self.skip:self.chunks.append(data)

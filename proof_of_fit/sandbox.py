@@ -170,7 +170,7 @@ DELIVER_TIMEOUT = 5
 ENABLED = false
 [log]
 MODE = console
-LEVEL = Error
+LEVEL = Info
 """
         cfg.write_text(config_template.replace("@PORT@",str(port)).replace("@WORK@",str(work)).replace("@SECRET@",secret))
         env={"PATH":os.environ.get("PATH","/usr/bin:/bin"),"HOME":str(work),"GITEA_WORK_DIR":str(work),"GITEA_CUSTOM":str(work/"custom"),"GOMAXPROCS":"2","LANG":"C.UTF-8","USER":"agent","GITEA__security__DISABLE_GIT_HOOKS":"true"}
@@ -181,14 +181,19 @@ LEVEL = Error
             proc=subprocess.Popen(argv+["web"],env=env,cwd=work,stdout=log,stderr=subprocess.STDOUT)
             try:
                 client=Client(port,ctx,approval)
-                deadline=time.monotonic()+35
+                deadline=time.monotonic()+60
+                last="no connection"
                 while True:
                     if proc.poll() is not None:raise RuntimeError(f"server exited {proc.returncode}")
                     try:
                         st,payload,_=client.request("SETUP","version","GET","/api/v1/version")
-                        if st==200 and payload.get("version")==version:break
-                    except (OSError,http.client.HTTPException):pass
-                    if time.monotonic()>deadline:raise RuntimeError("sandbox startup deadline exceeded")
+                        last=f"status={st}, version={payload.get('version') if isinstance(payload,dict) else None}"
+                        if st==200 and isinstance(payload,dict) and payload.get("version")==version:break
+                    except (OSError,http.client.HTTPException) as e:last=type(e).__name__
+                    if time.monotonic()>deadline:
+                        tail=(work/"gitea.log").read_text(errors="replace")[-1000:]
+                        for value in (secret,pw1,pw2):tail=tail.replace(value,"[REDACTED]")
+                        raise RuntimeError(f"sandbox startup deadline exceeded: {last}; log: {tail}")
                     time.sleep(.2)
                 for username,password,admin in [("pofowner",pw1,True),("pofrestricted",pw2,False)]:
                     args=argv+["admin","user","create","--username",username,"--password",password,"--email",username+"@example.invalid","--must-change-password=false"]
