@@ -38,13 +38,17 @@ def validate_queue_role(store):
 
 
 def get_job(cursor, job_id):
-    cursor.execute(f"SELECT {_FIELDS} FROM proof_fit.embedding_job WHERE id=%s", (job_id,))
-    row = cursor.fetchone()
-    if row is not None:
-        cursor.execute("""SELECT attempt,state,started_at,finished_at,error_code
-            FROM proof_fit.embedding_attempt WHERE job_id=%s ORDER BY attempt""", (job_id,))
-        row["history"] = cursor.fetchall()
-    return row
+    # Fetch the state and its history from one MVCC snapshot. A claim or
+    # completion between two READ COMMITTED statements could otherwise pair
+    # an older job state with a newer attempt history.
+    cursor.execute(f"""SELECT {_FIELDS},COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('attempt',a.attempt,'state',a.state,
+            'started_at',a.started_at,'finished_at',a.finished_at,'error_code',a.error_code)
+            ORDER BY a.attempt)
+        FROM proof_fit.embedding_attempt a WHERE a.tenant_id=j.tenant_id
+          AND a.member_id=j.member_id AND a.job_id=j.id), '[]'::jsonb) AS history
+        FROM proof_fit.embedding_job j WHERE j.id=%s""", (job_id,))
+    return cursor.fetchone()
 
 
 def list_jobs(cursor):
