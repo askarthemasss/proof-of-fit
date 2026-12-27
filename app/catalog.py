@@ -57,7 +57,9 @@ class Observation(StrictResponse):
     elapsed_ms: float
     receipt_sha256: str
     # Deliberately omit raw request/response bodies from the UI.
-    raw_response_sha256: str
+    raw_response_sha256: str | None = None
+    received_body_sha256: str | None = None
+    received_hmac_valid: bool | None = None
 
 class Receipt(StrictResponse):
     candidate: str
@@ -119,7 +121,12 @@ class Catalog:
         if raw is None:
             raise KeyError(requirement_id)
         observations = [
-            Observation(**{k: event[k] for k in Observation.model_fields})
+            Observation(**{k: event[k] for k in ("step", "method", "path", "status", "elapsed_ms", "receipt_sha256")},
+                        raw_response_sha256=event.get("raw_response_sha256"),
+                        received_body_sha256=(event["response"].get("raw_body_sha256")
+                                              if event["method"] == "OBSERVE" else None),
+                        received_hmac_valid=(event["response"].get("hmac_valid")
+                                              if event["method"] == "OBSERVE" else None))
             for event in raw["observations"]
         ]
         return Receipt(candidate=report["context"]["candidate"], row=self._row(raw),
