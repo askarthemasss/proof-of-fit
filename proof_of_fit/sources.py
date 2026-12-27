@@ -27,7 +27,17 @@ def source_manifest(root,version):
         if p.suffix==".html":
             a=Article();a.feed(raw);text=" ".join(a.chunks)
             if not text.strip():continue
+        sections=[]
+        if p.suffix==".html":
+            anchors=re.findall(r'<h[1-3] id="([^"]+)"',raw)
+            wanted={"api-usage":["authentication","generating-and-listing-api-tokens","oauth2-provider","pagination"],"webhooks":["event-information","example"]}[name]
+            sections=[url+"#"+a for a in wanted if a in anchors]
+        else:
+            patterns={"tag-auth":["func tokenRequiresScopes","func reqToken","func repoAssignment"],"tag-issue":["func ListIssues","func GetIssue","func CreateIssue","func EditIssue"]}[name]
+            for term in patterns:
+                lines=[i for i,line in enumerate(raw.splitlines(),1) if line.startswith(term)]
+                if lines: sections.append(url+"#L"+str(lines[0]))
         highlight=re.search(r"SSH.{0,160}(?:HTTP.signature|signature.authentication)|HTTP.signature.{0,160}SSH",text,re.I|re.S)
-        ans[name]={"id":name,"url":url,"scope":scope,"section":section,"source_sha256":sha_file(p),
+        ans[name]={"id":name,"url":url,"scope":scope,"section":section,"source_sha256":sha_file(p),"section_links":sections,
                    "ssh_http_signature_mentioned":bool(highlight) if name=="api-usage" else None}
     return ans

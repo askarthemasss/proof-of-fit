@@ -63,7 +63,7 @@ class Client:
         if token is not None:headers["Authorization"]="token "+token
         elif basic is not None:headers["Authorization"]="Basic "+base64.b64encode((":".join(basic)).encode()).decode()
         headers.update(extra or {})
-        started=time.monotonic_ns()
+        started=time.monotonic_ns();started_at=utc()
         connection=http.client.HTTPConnection("127.0.0.1",self.port,timeout=8)
         full_path=path+("?" + urllib.parse.urlencode(query) if query else "")
         # no redirects, external addresses, retry or proxy handling.
@@ -78,7 +78,7 @@ class Client:
             evt=seal({"candidate":self.ctx["candidate"],"run_id":self.ctx["run_id"],"scope":scope,"step":step,
               "method":method,"path":full_path,"request":sanitize(body),"credential_kind":"scoped-token" if token else ("basic" if basic else "none"),
               "status":result.status,"response":detail,"approved_headers":extra or {},"raw_response_sha256":None if not expose_response else hashlib.sha256(raw).hexdigest(),
-              "started_at":utc(),"elapsed_ms":round((time.monotonic_ns()-started)/1e6,3)})
+              "started_at":started_at,"elapsed_ms":round((time.monotonic_ns()-started)/1e6,3)})
             self.observations.append(evt)
             return result.status,payload,evt
         finally:connection.close()
@@ -215,7 +215,7 @@ LEVEL = Info
                 # raw token values are exclusively in memory; no bearer headers in receipts.
                 rw=creds["owner_rw_token"]
                 def setup(step,path,body):
-                    st,p,_=client.request("SETUP",step,"POST",path,body=body,token=rw)
+                    st,p,_=client.request("SETUP",step,"POST",path,body=body,**({"basic":("pofowner",pw1)} if path=="/api/v1/user/repos" else {"token":rw}))
                     if st!=201 or not isinstance(p,dict):raise RuntimeError(f"fixture creation failed {step}: {st}")
                     return p
                 setup("repo","/api/v1/user/repos",{"name":"evaluation","private":True,"auto_init":True})
