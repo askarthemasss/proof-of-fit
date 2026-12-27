@@ -17,7 +17,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Generate isolated credentials
-        run: python3 deploy/generate_secrets.py
+        run: |
+          umask 077
+          python3 deploy/generate_secrets.py
+          test "$(stat -c %a .docker-secrets)" = 700
+          for secret in .docker-secrets/*; do test "$(stat -c %a "$secret")" = 444; done
       - name: Verify Compose configuration without printing secrets
         run: docker compose config --quiet
       - name: Start isolated containers
