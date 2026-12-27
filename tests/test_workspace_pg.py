@@ -63,10 +63,11 @@ class WorkspacePostgresTests(unittest.TestCase):
         from psycopg import sql
         cls.admin = make_conninfo(host="127.0.0.1",port=port,dbname="postgres",user="postgres",password=admin_password)
         cls.dsn = make_conninfo(host="127.0.0.1",port=port,dbname="postgres",user="proof_fit_test",password=app_password)
-        schema = Path(__file__).resolve().parent.parent/"migrations"/"0001_workspace.sql"
+        migrations = sorted((Path(__file__).resolve().parent.parent/"migrations").glob("000*.sql"))
         with psycopg.connect(cls.admin) as conn:
             with conn.cursor() as cur:
-                cur.execute(schema.read_text())
+                for migration in migrations:
+                    cur.execute(migration.read_text())
                 cur.execute(sql.SQL("CREATE ROLE proof_fit_test LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD {}").format(sql.Literal(app_password)))
                 cur.execute("GRANT proof_fit_app TO proof_fit_test")
                 cur.execute("SELECT version()")

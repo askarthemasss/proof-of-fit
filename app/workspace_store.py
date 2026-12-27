@@ -3,7 +3,6 @@ from contextlib import contextmanager
 import hashlib
 import re
 from uuid import UUID, uuid4
-from os import environ
 
 import psycopg
 from psycopg.rows import dict_row
@@ -37,6 +36,15 @@ class WorkspaceStore:
                 row = cursor.fetchone()
                 if not row or row["rolsuper"] or row["rolbypassrls"] or not row["app_member"] or row["owner_member"] or row["token_read"] or not row["relrowsecurity"] or not row["relforcerowsecurity"]:
                     raise RuntimeError("Use a non-owner, non-superuser API database login with RLS and narrow auth permissions.")
+                cursor.execute("""
+                    SELECT count(*) AS protected FROM pg_class c
+                    JOIN pg_namespace n ON c.relnamespace=n.oid
+                    WHERE n.nspname='proof_fit' AND c.relname IN ('source_document','source_chunk')
+                    AND c.relrowsecurity AND c.relforcerowsecurity
+                    AND NOT pg_has_role(current_user,c.relowner,'MEMBER')
+                """)
+                if cursor.fetchone()["protected"] != 2:
+                    raise RuntimeError("Apply the retrieval migration with forced RLS and use a non-owner API runtime role.")
 
     @contextmanager
     def scoped(self, token: str):
