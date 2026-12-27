@@ -1,0 +1,18 @@
+[
+ {"case":"unchanged","base":"1.23.8","edits":[],"stale":[]},
+ {"case":"pagination/token docs snapshot changed","base":"1.24.6","edits":[["source:api-usage","revise"]],"stale":["R01","R02","R03","R11"]},
+ {"case":"auth source changed","base":"1.23.8","edits":[["source:tag-auth","revise"]],"stale":["R01","R02","R07"]},
+ {"case":"issue-handler citation changed","base":"1.24.6","edits":[["source:tag-issue","revise"]],"stale":["R04","R05","R06","R09","R10"]},
+ {"case":"webhook documentation changed","base":"1.23.8","edits":[["source:webhooks","revise"]],"stale":["R08"]},
+ {"case":"unrelated docs added","base":"1.24.6","edits":[["source:unrelated","revise"]],"stale":[]},
+ {"case":"authorization source unavailable","base":"1.24.6","edits":[["source:tag-auth","remove"]],"stale":["R01","R02","R07"]},
+ {"case":"configuration changed","base":"1.23.8","edits":[["context:config_sha256","revise"]],"stale":["R01","R02","R03","R04","R05","R06","R07","R08","R09","R10","R11","R12"]},
+ {"case":"upgrade to actually observed later candidate","base":"1.23.8","edits":[["target","other"]],"stale":["R01","R02","R03","R04","R05","R06","R07","R08","R09","R10","R11","R12"]},
+ {"case":"approval revoked/replaced","base":"1.24.6","edits":[["context:approval_sha256","revise"]],"stale":["R01","R02","R03","R04","R05","R06","R07","R08","R09","R10","R11","R12"]},
+ {"case":"idempotency requirement revised","base":"1.24.6","edits":[["requirement:R09","revise"]],"stale":["R09"]},
+ {"case":"unapproved requirement removed from target","base":"1.23.8","edits":[["requirement:R12","remove"]],"stale":["R12"]},
+ {"case":"docs & webhook drift together","base":"1.23.8","edits":[["source:api-usage","revise"],["source:webhooks","revise"]],"stale":["R01","R02","R03","R08","R11"]},
+ {"case":"auth and issue code drift together","base":"1.24.6","edits":[["source:tag-auth","revise"],["source:tag-issue","revise"]],"stale":["R01","R02","R04","R05","R06","R07","R09","R10"]},
+ {"case":"downgrade to actually observed earlier candidate","base":"1.24.6","edits":[["target","other"]],"stale":["R01","R02","R03","R04","R05","R06","R07","R08","R09","R10","R11","R12"]},
+ {"case":"webhook source removed and isolation requirement revised","base":"1.23.8","edits":[["source:webhooks","remove"],["requirement:R07","revise"]],"stale":["R07","R08"]}
+]
