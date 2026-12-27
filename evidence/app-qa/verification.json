@@ -1,0 +1,25 @@
+{
+  "reviewed_application_commit": "acb26c3adafc3c184cfeac45338940d4204b42b2",
+  "full_test_suite": {"passed":34, "failed":0, "entrypoint":"python3 -B -m unittest discover -s tests -v"},
+  "loopback_entrypoint": {"command":"python3 -B -m app.main","health_status":200,"validated_archives":2,"matrix_rows":12,"current_live_verification":false,"server_terminated_after_check":true},
+  "independent_review": {
+    "archive_filename_candidate_mismatch": {"found":true,"fixed_commit":"160f72b","retest":"PASS"},
+    "canonical_requirement_display_binding": {"found":true,"fixed_commit":"acb26c3","retest":"PASS"},
+    "narrow_screen_page_overflow": {"found":true,"fixed_commit":"f4638df","retest":"PASS"}
+  },
+  "independent_browser": {
+    "engine":"Chromium 158.0.8127.0 (existing @sparticuz/chromium runtime)",
+    "limitation":"The system Chromium wrapper was broken; isolated QA used the existing serverless runtime with --no-sandbox. Only trusted local read-only archive was opened. No browser test success claimed for the system wrapper.",
+    "viewport_document_scroll_width": {"320":320,"375":375,"640":640,"1280":1280},
+    "historical_disclaimer_visible":true,
+    "both_archives_pass":true,
+    "signed_webhook_hmac_and_citations_visible":true,
+    "all_12_stale_config_drift_pass":true,
+    "four_stale_source_drift_pass":true,
+    "javascript_errors":0,
+    "external_requests":0,
+    "desktop_screenshot":"browser-desktop.png",
+    "mobile_screenshot":"browser-mobile.png"
+  },
+  "scope": "Historical actual Gitea archive, simulated current manifests only; no paid calls, production deployment, live account, newly executed provider checks or production auth/DB claims. Test-only and documentation-only changes after reviewed application commit."
+}
