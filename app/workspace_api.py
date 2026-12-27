@@ -95,3 +95,71 @@ def get_assessment(request: Request, assessment_id: UUID):
             # Identical response for absent and another tenant's rows.
             raise HTTPException(404,"Unknown assessment")
         return Assessment(**row)
+
+# Versioned retrieval accepts plain text only. Citation URLs are metadata;
+# no network request, arbitrary filesystem access or model/tool invocation.
+from fastapi.concurrency import run_in_threadpool
+from pydantic import ValidationError
+from starlette.requests import ClientDisconnect
+from .retrieval import (
+    DocumentCreate, DocumentSummary, SearchRequest, SearchHit, MAX_BODY_BYTES,
+    get_document, insert_document, list_documents, lexical_search,
+)
+
+async def bounded_json(request: Request, model, limit: int):
+    if request.headers.get("content-type","").split(";",1)[0].strip().lower()!="application/json":
+        raise HTTPException(415,"Expected application/json")
+    data=bytearray()
+    declared=request.headers.get("content-length")
+    if declared:
+        try:
+            length=int(declared)
+            if length<0:
+                raise ValueError
+        except ValueError:
+            raise HTTPException(400,"Invalid Content-Length") from None
+        if length>limit:
+            raise HTTPException(413,"Request body too large")
+    try:
+        async for block in request.stream():
+            if len(data)+len(block)>limit:
+                raise HTTPException(413,"Request body too large")
+            data.extend(block)
+    except ClientDisconnect:
+        raise HTTPException(400,"Incomplete request body") from None
+    try:
+        return model.model_validate_json(data)
+    except ValidationError:
+        # Avoid echoing customer document contents/metadata in error bodies.
+        raise HTTPException(422,"Invalid source text or search metadata") from None
+
+def persist_document(request: Request, document: DocumentCreate):
+    with authorized(request) as (_,cursor,principal):
+        return DocumentSummary(**insert_document(cursor,principal,document))
+
+@router.post("/documents",response_model=DocumentSummary,status_code=201)
+async def create_document(request: Request):
+    document=await bounded_json(request,DocumentCreate,MAX_BODY_BYTES)
+    return await run_in_threadpool(persist_document,request,document)
+
+@router.get("/documents",response_model=list[DocumentSummary])
+def documents(request: Request):
+    with authorized(request) as (_,cursor,_):
+        return [DocumentSummary(**row) for row in list_documents(cursor)]
+
+@router.get("/documents/{document_id}",response_model=DocumentSummary)
+def document_detail(request: Request,document_id: UUID):
+    with authorized(request) as (_,cursor,_):
+        row=get_document(cursor,document_id)
+        if row is None:
+            raise HTTPException(404,"Unknown source document")
+        return DocumentSummary(**row)
+
+def perform_search(request: Request,body: SearchRequest):
+    with authorized(request) as (_,cursor,_):
+        return [SearchHit(**row) for row in lexical_search(cursor,body)]
+
+@router.post("/search",response_model=list[SearchHit])
+async def search_documents(request: Request):
+    body=await bounded_json(request,SearchRequest,4096)
+    return await run_in_threadpool(perform_search,request,body)

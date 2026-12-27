@@ -1,0 +1,39 @@
+{
+  "checked_utc": "2026-12-27T16:15:11.750825+00:00",
+  "local_code_revision": "d57d89c09f1eb9f35c04b1c997f35f39b5167fd5",
+  "actual_automated_tests": 46,
+  "actual_postgres": "16.2 disposable SCRAM localhost",
+  "golden_fixture": "fixtures/retrieval-gold.json",
+  "synthetic_documents": 6,
+  "gold_queries": 8,
+  "mean_recall_at_3": 1.0,
+  "mean_mrr_at_3": 1.0,
+  "no_answer_hits": 0,
+  "scope": "controlled synthetic lexical fixture, not an external corpus or semantic/model evaluation",
+  "angular_initial_kB": 132.2,
+  "browser": {
+    "passed": true,
+    "viewports": [
+      320,
+      375,
+      640,
+      1280
+    ],
+    "tenant_search_isolation": true,
+    "inert_source_markup": true,
+    "committed_ingest_response_lost": true,
+    "recovered_exactly_one_source": true,
+    "automatic_retry": false,
+    "unexpected_page_errors": 0,
+    "outbound_requests": 0
+  },
+  "independent_qa": {
+    "actual_targeted_tests_passed": 2,
+    "uncertain_ingestion_original_bug_reproduced": true,
+    "local_fix_browser_smoke_passed": true
+  },
+  "live_provider": false,
+  "model_calls": false,
+  "embeddings": false,
+  "production_hosted": false
+}

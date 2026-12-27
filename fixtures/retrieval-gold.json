@@ -1,0 +1,23 @@
+{
+  "kind": "synthetic_engineering_text_for_lexical_retrieval_only",
+  "version": "gold-v1",
+  "documents": [
+    {"title":"Pagination", "text":"Pagination uses page and limit parameters. The client records a request retry after a transient response. Stop when the page is empty."},
+    {"title":"Credential scope", "text":"A credential scope limits each token. Access denied is distinct from success. A read-only token must not create records."},
+    {"title":"Webhook signature", "text":"Verify a signed webhook by calculating an HMAC over the raw payload bytes. Validate the signature before processing a received event."},
+    {"title":"Idempotency", "text":"A request retry after uncertain response must inspect the idempotency key and stored receipt. Never assume a duplicate write is safe."},
+    {"title":"Isolation", "text":"Tenant private resources require membership. Access denied protects isolated records. Never expose inaccessible record metadata."},
+    {"title":"Version drift", "text":"Compare each version and source digest. A source drift event marks prior evidence stale. Do not preserve a historical green when evidence changed."}
+  ],
+  "queries": [
+    {"query":"page limit","relevant":["Pagination"]},
+    {"query":"credential scope","relevant":["Credential scope"]},
+    {"query":"webhook HMAC","relevant":["Webhook signature"]},
+    {"query":"idempotency key","relevant":["Idempotency"]},
+    {"query":"tenant private","relevant":["Isolation"]},
+    {"query":"source drift","relevant":["Version drift"]},
+    {"query":"request retry","relevant":["Idempotency","Pagination"]},
+    {"query":"access denied","relevant":["Credential scope","Isolation"]}
+  ],
+  "no_answer_query":"unrelated astronomy nebula"
+}
