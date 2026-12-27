@@ -7,7 +7,7 @@
 ![Database](https://img.shields.io/badge/PostgreSQL-Tested%2016.2-4169E1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical retrieval. It is **local only**: no public service, external provider calls, model inference, or commercial superiority claim. Historical verified results never imply current service verification.
+> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical retrieval with measured request metrics. It is **local only**: no public service, external provider calls, model inference, or commercial superiority claim. Historical verified results never imply current service verification.
 
 ## Architecture at a glance
 
@@ -27,6 +27,10 @@ flowchart LR
   I --> P
   F -->|Tenant + version lexical search| L[PostgreSQL tsvector + GIN]
   L --> P
+  F -->|Atomic member admission| Q[PostgreSQL request budget]
+  Q --> P
+  F -->|Metadata only| T[Member trace events and p95]
+  T --> P
   O[Local operator CLI] -->|Admin connection only| A
   G[Offline approved fixture runner] --> D
   style P fill:#305580,color:#fff
@@ -51,7 +55,8 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
-| Planned (not implemented) | Embeddings, hybrid RAG + pgvector, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, model evals/metrics, production auth and deployment |
+| Observability and admission | Member-scoped append-only PostgreSQL trace events; measured latency/errors, explicit usage coverage; atomic per-member minute limits; opt-in bounded structured-output library |
+| Planned (not implemented) | Embeddings, hybrid RAG + pgvector, real provider/model adapters, human-approved MCP agent loop, durable queues, centralized OpenTelemetry, LLM evals, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -87,7 +92,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply the migrations in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql` and `psql -v ON_ERROR_STOP=1 -1 -f migrations/0002_document_retrieval.sql`. Existing P1 test databases with migration 0001 already applied need only 0002. The app refuses startup with missing forced RLS on retrieval tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply the migrations in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql` then `psql -v ON_ERROR_STOP=1 -1 -f migrations/0002_document_retrieval.sql`, then apply any subsequent numbered migrations in order, including `0005_observability.sql`. Existing dedicated test databases apply only the new numbered migrations. The app refuses startup with missing forced RLS on required tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -104,7 +109,7 @@ python -m app.workspace_admin provision --tenant "Local sandbox" --name "Reviewe
 The CLI prints the credential once in your private terminal. Do not paste it into chat, URL, repository, screenshots or logs. The eight-hour credential can be revoked with the CLI `revoke --tenant-id UUID --member-id UUID`; this rejects subsequent requests. An already authorized in-flight transaction may finish. There is no public registration or refresh endpoint.
 6. In a **different** app shell, set `PROOF_FIT_DATABASE_URL` to the restricted login connection string via your local secret manager. Do not set the admin DSN in the app process. Start `python -B -m app.main`, bound to IPv4 loopback. Open `http://127.0.0.1:8765/workspace`. Existing archive viewer remains at `/`. Use the issued token to open the tenant workspace, save a snapshot and inspect it after re-login.
 
-This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. No SSO, rate limiting, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
+This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. Per-member corpus admission and execution metrics are implemented locally; no SSO, global/unauthenticated rate limit, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
 
 ### API surface
 
@@ -122,6 +127,7 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | GET | /api/workspace/documents | Bearer | Recent 100 tenant source metadata records |
 | GET | /api/workspace/documents/{uuid} | Bearer | Tenant source metadata; absent/other-tenant returns 404 |
 | POST | /api/workspace/search | Bearer | Version-filtered lexical ranked chunk results and attribution |
+| GET | /api/workspace/metrics | Bearer | Member-only measured operation counts, p95, error and usage coverage |
 
 POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401 on syntactically valid requests; invalid request bodies may return 422 before credential processing. Missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
 
@@ -144,6 +150,10 @@ Text is limited to 65,536 UTF-8 bytes, JSON request bodies stream-limited to 420
 ### Frozen lexical evaluation
 
 [fixtures/retrieval-gold.json](fixtures/retrieval-gold.json) freezes six public synthetic engineering fixture texts, eight explicit relevant-document query sets and a no-answer control. The actual PostgreSQL integration test indexes the corpus, retrieves the top three chunks, deduplicates returned document titles, and calculates mean Recall@3 and MRR@3 compared with these fixed labels. Measured local result: 8/8 queries, Recall@3 **1.000**, MRR@3 **1.000**, no-answer query zero hits. This small deliberately controlled lexical fixture is not a held-out real-world RAG benchmark or model-quality claim. The complete source ingestion/hashes, cross-tenant known-ID/search denial, invalid URL, body-limit and inert-markup tests are part of existing CI.
+
+## P5: local execution observability and model controls
+
+See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata; it does not infer missing model tokens, cost or live provider quality. No LLM-as-judge or public hosting is claimed.
 
 ### Test the project
 
