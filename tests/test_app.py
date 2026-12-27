@@ -1,4 +1,8 @@
 import unittest
+import tempfile
+from pathlib import Path
+from shutil import copyfile
+from app.catalog import Catalog
 from fastapi.testclient import TestClient
 from app.main import app
 from proof_of_fit.drift import blind_cases
@@ -74,6 +78,18 @@ class ArchiveApp(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/fixtures/{other}/matrix?scenario={case['id']}").status_code,409)
         self.assertEqual(self.client.get("/api/fixtures/1.24.6/receipts/R99").status_code,404)
         self.assertEqual(self.client.post("/api/fixtures/1.24.6/matrix",json={}).status_code,405)
+
+    def test_swapped_valid_archive_rejected(self):
+        # A sealed, valid report must not be accepted under a different selected release.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "evidence" / "final").mkdir(parents=True)
+            copyfile(ROOT / "requirements.json", root / "requirements.json")
+            for v in ("1.23.8", "1.24.6"):
+                copyfile(ROOT / "evidence" / "final" / "gitea-1.23.8.json",
+                         root / "evidence" / "final" / f"gitea-{v}.json")
+            with self.assertRaisesRegex(ValueError, "filename/candidate mismatch"):
+                Catalog(root)
 
     def test_cross_origin_and_host_rejected(self):
         self.assertEqual(self.client.get("/healthz",headers={"host":"attacker.invalid"}).status_code,400)

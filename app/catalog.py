@@ -75,8 +75,10 @@ class Catalog:
             version: read_json(root / "evidence" / "final" / f"gitea-{version}.json")
             for version in ("1.23.8", "1.24.6")
         }
-        for report in self.reports.values():
+        for version, report in self.reports.items():
             verified_report(report)
+            if report["context"]["candidate"] != f"gitea-{version}":
+                raise ValueError("archive filename/candidate mismatch")
         self.indices = {
             version: EvidenceIndex(report, self.requirements)
             for version, report in self.reports.items()
