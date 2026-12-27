@@ -127,6 +127,31 @@ class QueuePostgresTests(TestCase):
         self.assertEqual(self.enqueue(job).json(),outcome)
         self.assertIsNone(self.claim())
 
+    def test_worker_process_exit_after_committed_claim(self):
+        from app.embedding_worker import work_once
+        class ModelFixture:
+            def embed(self,texts):
+                return [[0.1]*384 for _ in texts]
+        job=self.enqueue().json()["id"]
+        script="""import os
+from app.workspace_store import WorkspaceStore
+from app.embedding_queue import claim
+store=WorkspaceStore(os.environ['PROOF_FIT_DATABASE_URL'])
+with store.scoped(os.environ['PROOF_FIT_WORKER_TOKEN']) as (cur,p):
+    assert claim(cur,p) is not None
+os._exit(27)
+"""
+        outcome=subprocess.run([sys.executable,"-c",script],env={**os.environ,
+            "PROOF_FIT_DATABASE_URL":self.dsn,"PROOF_FIT_WORKER_TOKEN":self.owner[2]},
+            capture_output=True,timeout=30)
+        self.assertEqual(outcome.returncode,27)
+        self.assertEqual(self.detail(job).json()["state"],"running")
+        self.assertEqual(self.count(),0)
+        self.expire(job)
+        self.assertEqual(work_once(self.store,self.owner[2],ModelFixture()),"succeeded")
+        self.assertEqual([r["state"] for r in self.detail(job).json()["history"]],["expired","succeeded"])
+        self.assertEqual(self.count(),1)
+
     def test_expired_last_attempt_terminal_and_successful_retry(self):
         from app.embedding_worker import work_once
         class ModelFixture:
