@@ -25,7 +25,8 @@ Choose a different free local port with `PROOF_FIT_LOCAL_PORT` if necessary.
 No administrator credential is mounted into the API container. The application
 image runs as UID 10001 with a read-only filesystem; runtime role checks refuse
 ownership/superuser/bypass-RLS permissions. The database is on an internal
-network with no published database port. The migration initializer applies
+network with no published database port. A separate bridge provides the app's
+loopback HTTP binding (not an outbound-network sandbox). The migration initializer applies
 versioned SQL files to an empty volume under a separate non-login role; do not
 run fixture migrations on an existing unrelated database.
 

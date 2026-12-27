@@ -24,9 +24,13 @@ jobs:
         run: docker compose up --build --wait --wait-timeout 120
       - name: Verify non-root runtime and private bindings
         run: |
-          test "$(docker compose exec -T app id -u)" = 10001
-          test "$(docker compose port app 8765)" = "127.0.0.1:8765"
-          ! docker compose exec -T app test -e /run/secrets/admin_dsn
+          uid="$(docker compose exec -T app id -u)"
+          echo "Runtime UID: $uid"
+          test "$uid" = 10001
+          binding="$(docker compose port app 8765)"
+          echo "HTTP binding: $binding"
+          test "$binding" = "127.0.0.1:8765"
+          docker compose exec -T app test ! -e /run/secrets/admin_dsn
       - name: Exercise the actual same-origin workspace and tenant isolation
         run: python3 deploy/compose_smoke.py
       - name: Remove disposable containers and volume
