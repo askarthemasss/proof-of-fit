@@ -1,0 +1,34 @@
+{
+  "kind":"predeclared_synthetic_engineering_corpus_not_real_world_or_heldout_model_benchmark",
+  "version":"semantic-gold-v1",
+  "documents":[
+    {"title":"Pagination","text":"Pagination uses page and limit parameters. Request the next page until the response is empty. Cursor tokens may point to the next batch of records."},
+    {"title":"Credential scope","text":"A credential scope limits each token. Access denied is distinct from success. A read-only token must not create records."},
+    {"title":"Webhook signature","text":"Verify a signed webhook by calculating an HMAC over the raw payload bytes. Validate the signature before processing a received event."},
+    {"title":"Idempotency","text":"A request retry after uncertain response must inspect the idempotency key and stored receipt. Never assume a duplicate write is safe."},
+    {"title":"Isolation","text":"Tenant private resources require membership. Access denied protects isolated records. Never expose inaccessible record metadata."},
+    {"title":"Version drift","text":"Compare each version and source digest. A source drift event marks prior evidence stale. Do not preserve a historical green when evidence changed."},
+    {"title":"Rate limiting","text":"A service returns HTTP 429 when the request quota is exhausted. Honor Retry-After and delay further calls using exponential backoff with jitter."},
+    {"title":"Delivery timeout","text":"A lost response leaves the outcome ambiguous. Poll the durable job record to determine whether the operation finished, rather than blindly resending a mutation."},
+    {"title":"Database rollback","text":"A failed database transaction rolls back all statements. Atomic commits ensure the records are persisted together or not at all."},
+    {"title":"Audit trace","text":"Each execution record stores the operation identifier, start timestamp, elapsed time, status and sanitized event metadata. Correlate traces by request identifier."}
+  ],
+  "queries":[
+    {"kind":"exact","query":"webhook HMAC","relevant":["Webhook signature"]},
+    {"kind":"exact","query":"tenant private","relevant":["Isolation"]},
+    {"kind":"exact","query":"HTTP 429","relevant":["Rate limiting"]},
+    {"kind":"exact","query":"source drift","relevant":["Version drift"]},
+    {"kind":"exact","query":"idempotency key","relevant":["Idempotency"]},
+    {"kind":"paraphrase","query":"How can I traverse a large list of entries in batches?","relevant":["Pagination"]},
+    {"kind":"paraphrase","query":"How can someone check that an incoming notification is authentic?","relevant":["Webhook signature"]},
+    {"kind":"paraphrase","query":"What prevents a visitor from seeing another customer's confidential information?","relevant":["Isolation"]},
+    {"kind":"paraphrase","query":"What should I do after too many requests are sent?","relevant":["Rate limiting"]},
+    {"kind":"paraphrase","query":"How are multiple storage modifications kept all or nothing?","relevant":["Database rollback"]},
+    {"kind":"paraphrase","query":"How do we measure duration and follow a single invocation?","relevant":["Audit trace"]},
+    {"kind":"multi","query":"How do I avoid repeating a mutation after the answer disappears?","relevant":["Idempotency","Delivery timeout"]},
+    {"kind":"multi","query":"What prevents access to records without permission?","relevant":["Credential scope","Isolation"]},
+    {"kind":"paraphrase","query":"When can old validation results no longer be trusted?","relevant":["Version drift"]},
+    {"kind":"paraphrase","query":"Which authorization grants should never permit making changes?","relevant":["Credential scope"]}
+  ],
+  "no_answer_queries":["tropical birds nesting habitat","best way to bake chocolate cookies"]
+}
