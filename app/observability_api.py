@@ -22,6 +22,8 @@ def request_operation(request: Request) -> Operation | None:
     if request.method!="POST":
         return None
     path=request.url.path
+    if path=="/api/workspace/assessments":
+        return Operation.ASSESSMENT_CREATE
     if re.fullmatch(r"/api/workspace/assessments/[^/]+/feedback",path):
         return Operation.ASSESSMENT_FEEDBACK
     if path=="/api/workspace/memory":
