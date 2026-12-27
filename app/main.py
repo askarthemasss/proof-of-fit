@@ -10,6 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 from .catalog import Catalog, Matrix, Receipt, Scenario, Version
 from .workspace_api import router as workspace_router
+from .observability_api import router as metrics_router, traced_response
 
 STATIC = Path(__file__).parent / "static"
 FRONTEND = STATIC.parent.parent / "frontend" / "dist" / "workspace" / "browser"
@@ -35,7 +36,6 @@ async def lifespan(app):
 
 app = FastAPI(title="Proof-of-Fit archive viewer", version="0.1.0", lifespan=lifespan,
               docs_url=None, redoc_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1","testserver"])
 
 @app.middleware("http")
 async def local_security(request: Request, call_next):
@@ -45,14 +45,17 @@ async def local_security(request: Request, call_next):
         # A same-origin Origin header can legitimately be present.
         if origin and origin != str(request.base_url).rstrip("/") or request.headers.get("sec-fetch-site") == "cross-site":
             return JSONResponse({"detail":"Cross-origin requests disabled"}, status_code=403)
-    response = await call_next(request)
+    response = await traced_response(request,call_next)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
+# Validate the Host before any admission or telemetry side effect.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1","testserver"])
 app.include_router(workspace_router)
+app.include_router(metrics_router)
 if find_spec("psycopg") and find_spec("mcp"):
     from .agent_api import router as agent_router
     app.include_router(agent_router)
