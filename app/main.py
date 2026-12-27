@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 from os import environ
+from importlib.util import find_spec
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -18,12 +19,19 @@ FRONTEND = STATIC.parent.parent / "frontend" / "dist" / "workspace" / "browser"
 async def lifespan(app):
     app.state.catalog = Catalog()
     app.state.workspace = None
+    app.state.models = None
     dsn = environ.get("PROOF_FIT_DATABASE_URL")
     if dsn:
         from .workspace_store import WorkspaceStore
         store = WorkspaceStore(dsn)
         store.validate_role()
+        from .agent_runtime import validate_agent_role
+        validate_agent_role(store)
         app.state.workspace = store
+        model_dir = environ.get("PROOF_FIT_MODEL_DIR")
+        if model_dir:
+            from .semantic_models import LocalModels
+            app.state.models = LocalModels(Path(model_dir))
     yield
 
 app = FastAPI(title="Proof-of-Fit archive viewer", version="0.1.0", lifespan=lifespan,
@@ -44,10 +52,13 @@ async def local_security(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
-# Host validation is outermost, before authenticated admission/telemetry.
+# Validate the Host before any admission or telemetry side effect.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1","testserver"])
 app.include_router(workspace_router)
 app.include_router(metrics_router)
+if find_spec("psycopg") and find_spec("mcp"):
+    from .agent_api import router as agent_router
+    app.include_router(agent_router)
 
 app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
 

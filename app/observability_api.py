@@ -5,13 +5,11 @@ import re
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from psycopg import Error as DatabaseError
 from .rate_control import reserve_operation
 from .trace_context import ModelTraceCollector, collect_request_model_traces
 
 from .observability import Operation, WorkspaceMetrics, TraceEvent, append_event, failure_code, load_metrics, log
 from .workspace_api import authorized
-from .workspace_store import AuthenticationError
 
 router=APIRouter(prefix="/api/workspace")
 
@@ -51,6 +49,7 @@ def record_http_trace(request: Request, operation: Operation, duration_ms: float
     scheme, _, token=headers[0].partition(" ")
     if scheme.lower()!="bearer" or not token:
         return
+    from .workspace_store import AuthenticationError
     try:
         trace=TraceEvent(operation=operation,status=status,error_code=error_code,duration_ms=duration_ms)
         with store.scoped(token) as (cursor,principal):
@@ -71,6 +70,7 @@ def admit_http_request(request: Request, operation: Operation) -> bool | None:
     scheme, _, token=headers[0].partition(" ")
     if scheme.lower()!="bearer" or not token:
         return None
+    from .workspace_store import AuthenticationError
     try:
         with store.scoped(token) as (cursor,principal):
             return reserve_operation(cursor,principal,operation)
@@ -80,8 +80,9 @@ def admit_http_request(request: Request, operation: Operation) -> bool | None:
 
 async def traced_response(request: Request, call_next):
     operation=request_operation(request)
-    if operation is None:
+    if operation is None or getattr(request.app.state,"workspace",None) is None:
         return await call_next(request)
+    from psycopg import Error as DatabaseError
     start=perf_counter_ns()
     attributable=False
     collector=ModelTraceCollector()

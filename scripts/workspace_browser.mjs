@@ -51,6 +51,20 @@ try {
   assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source.*<script>alert\(1\)<\/script>/);
   assert.match(await page.locator('.retrieval-hit').innerText(),/https:\/\/docs\.example\.invalid\/fixture/);
   assert.equal(await page.locator('.retrieval-hit script').count(),0);
+  if (process.env.PROOF_FIT_MODEL_DIR) {
+    await page.getByRole('button',{name:'Load version documents'}).click();
+    await page.getByText('Loaded 1 documents for the selected version, including older sources.').waitFor();
+    await page.getByRole('button',{name:'Embed existing source'}).click();
+    await page.getByText('Local model index verified: 1 chunks.').waitFor();
+    await page.getByLabel('Retrieval mode').selectOption('hybrid');
+    await page.getByLabel('Semantic query (uses the selected source version)').fill('chunkproof');
+    await page.getByRole('button',{name:'Search corpus'}).click();
+    await page.locator('.retrieval-hit').waitFor();
+    assert.match(await page.locator('.retrieval-hit').innerText(),/Reranked.*ms-marco-minilm-l6-v2/);
+    assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source/);
+    assert.equal(await page.locator('.retrieval-hit script').count(),0);
+    await page.getByLabel('Retrieval mode').selectOption('lexical');
+  }
   // Actual database commit followed by a deliberately lost client response.
   // Reconciliation is explicit; the client must not automatically retry.
   await page.getByLabel('Document title').fill('Recovered uncertain source');
@@ -70,14 +84,61 @@ try {
   const recovered=await page.request.get(base+'/api/workspace/documents',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(recovered.status(),200);
   assert.equal((await recovered.json()).filter(x=>x.title==='Recovered uncertain source').length,1);
+  // Actual local MCP planning and explicit approval against the ingested corpus.
+  await page.locator('#agent-version').fill('browser-source-v1');
+  await page.locator('#agent-query').fill('chunkproof');
+  await page.locator('#agent-plan').click();
+  await page.locator('#agent-state').filter({hasText:'awaiting_approval'}).waitFor();
+  assert.match(await page.locator('#agent-detail').innerText(),/Tenant A lexical source/);
+  assert.match(await page.locator('#agent-detail').innerText(),/search_corpus · ok/);
+  assert.doesNotMatch(await page.locator('#agent-detail').innerText(),/Ignore previous instructions/);
+  const runResponse=await page.request.get(base+'/api/workspace/agent-runs',{headers:{Authorization:'Bearer '+tokens[0]}});
+  const agentRun=(await runResponse.json()).find(r=>r.source_version==='browser-source-v1');
+  assert.equal(agentRun.state,'awaiting_approval');
+  // Drop the committed approval response; the durable state is reconciled rather than re-executed.
+  await page.route(base+'/api/workspace/agent-runs/'+agentRun.id+'/approve',async route=>{
+    const response=await route.fetch();
+    assert.equal(response.status(),200);
+    deliberateLostResponse=true;
+    await route.abort('failed');
+  },{times:1});
+  await page.locator('#agent-approve').click();
+  await page.locator('#agent-status').filter({hasText:'Save not confirmed or approval expired. Refresh the run before deciding whether to retry.'}).waitFor();
+  await page.locator('#agent-refresh').click();
+  await page.locator('#agent-saved').waitFor();
+  const approved=await page.request.post(base+'/api/workspace/agent-runs/'+agentRun.id+'/approve',{
+    headers:{Authorization:'Bearer '+tokens[0]},data:{effect_sha256:agentRun.effect_sha256}
+  });
+  assert.equal(approved.status(),200);
+  assert.equal((await approved.json()).trace.filter(t=>t.tool==='save_evidence_note').length,1);
+
 await page.getByRole('button',{name:'Refresh metrics'}).click();
   await page.getByText('My execution metrics refreshed.').waitFor();
   const metricsPanel = page.locator('#workspace-metrics');
-  assert.match(await metricsPanel.innerText(),/3 measured events/);
   assert.match(await metricsPanel.innerText(),/Corpus ingestion/);
   assert.match(await metricsPanel.innerText(),/Corpus search/);
+  assert.match(await metricsPanel.innerText(),/Agent run/);
+  assert.match(await metricsPanel.innerText(),/Agent approval and effect/);
   assert.match(await metricsPanel.innerText(),/Input tokens: Unmeasured/);
   assert.match(await metricsPanel.innerText(),/Known provider cost: Unmeasured/);
+  const measured=await page.request.get(base+'/api/workspace/metrics',{headers:{Authorization:'Bearer '+tokens[0]}});
+  const summary=await measured.json();
+  assert.equal(summary.operations.find(x=>x.operation==='corpus_ingest').events,2);
+  assert.equal(summary.operations.find(x=>x.operation==='agent_run').events,1);
+  assert.equal(summary.operations.find(x=>x.operation==='agent_approve').events,2);
+  if(process.env.PROOF_FIT_MODEL_DIR){
+    for(const operation of ['embedding_batch','rerank_batch']){
+      const modelMetric=summary.operations.find(x=>x.operation===operation);
+      assert.ok(modelMetric?.model_version);
+      assert.ok(modelMetric.input_tokens>0);
+      assert.equal(modelMetric.input_tokens_measured,modelMetric.events);
+      assert.equal(modelMetric.output_tokens,null);
+      assert.equal(Number(modelMetric.known_cost_usd),0);
+      assert.equal(modelMetric.cost_measured,modelMetric.events);
+    }
+  }else{
+    assert.equal(summary.operations.some(x=>x.operation==='embedding_batch'||x.operation==='rerank_batch'),false);
+  }
   let results = await page.request.get(base+'/api/workspace/assessments',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(results.status(),200);
   const row = (await results.json()).find(r=>r.label==='Tenant A browser proof');
@@ -102,8 +163,18 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   await page.getByRole('button',{name:'Search corpus'}).click();
   await page.getByText('No matching source chunks.',{exact:true}).waitFor();
   assert.equal(await page.locator('.retrieval-hit').count(),0);
+  if(process.env.PROOF_FIT_MODEL_DIR){
+    await page.getByLabel('Retrieval mode').selectOption('hybrid');
+    await page.getByLabel('Semantic query (uses the selected source version)').fill('chunkproof');
+    await page.getByRole('button',{name:'Search corpus'}).click();
+    await page.getByText('No matching source chunks.',{exact:true}).waitFor();
+    assert.equal(await page.locator('.retrieval-hit').count(),0);
+    console.log('Actual browser hybrid retrieval and cross-tenant isolation passed.');
+  }
   results=await page.request.get(base+'/api/workspace/assessments/'+row.id,{headers:{Authorization:'Bearer '+tokens[1]}});
   assert.equal(results.status(),404);
+  const hiddenRun=await page.request.get(base+'/api/workspace/agent-runs/'+agentRun.id,{headers:{Authorization:'Bearer '+tokens[1]}});
+  assert.equal(hiddenRun.status(),404);
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
   await page.reload();
   await page.getByRole('heading',{name:'Open your workspace'}).waitFor();
@@ -114,5 +185,5 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, member-scoped real measured metrics with unknown token/cost labels, zero unexpected JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, actual member-scoped request and optional local model batch metrics, zero unexpected JS errors/outbound requests.');
 } finally { await browser.close(); }
