@@ -51,6 +51,16 @@ try {
   assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source.*<script>alert\(1\)<\/script>/);
   assert.match(await page.locator('.retrieval-hit').innerText(),/https:\/\/docs\.example\.invalid\/fixture/);
   assert.equal(await page.locator('.retrieval-hit script').count(),0);
+  if (process.env.PROOF_FIT_MODEL_DIR) {
+    await page.getByLabel('Retrieval mode').selectOption('hybrid');
+    await page.getByLabel('Semantic query (uses the selected source version)').fill('chunkproof');
+    await page.getByRole('button',{name:'Search corpus'}).click();
+    await page.locator('.retrieval-hit').waitFor();
+    assert.match(await page.locator('.retrieval-hit').innerText(),/Reranked.*ms-marco-minilm-l6-v2/);
+    assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source/);
+    assert.equal(await page.locator('.retrieval-hit script').count(),0);
+    await page.getByLabel('Retrieval mode').selectOption('lexical');
+  }
   // Actual database commit followed by a deliberately lost client response.
   // Reconciliation is explicit; the client must not automatically retry.
   await page.getByLabel('Document title').fill('Recovered uncertain source');
@@ -90,6 +100,14 @@ try {
   await page.getByRole('button',{name:'Search corpus'}).click();
   await page.getByText('No matching source chunks.',{exact:true}).waitFor();
   assert.equal(await page.locator('.retrieval-hit').count(),0);
+  if(process.env.PROOF_FIT_MODEL_DIR){
+    await page.getByLabel('Retrieval mode').selectOption('hybrid');
+    await page.getByLabel('Semantic query (uses the selected source version)').fill('chunkproof');
+    await page.getByRole('button',{name:'Search corpus'}).click();
+    await page.getByText('No matching source chunks.',{exact:true}).waitFor();
+    assert.equal(await page.locator('.retrieval-hit').count(),0);
+    console.log('Actual browser hybrid retrieval and cross-tenant isolation passed.');
+  }
   results=await page.request.get(base+'/api/workspace/assessments/'+row.id,{headers:{Authorization:'Bearer '+tokens[1]}});
   assert.equal(results.status(),404);
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
