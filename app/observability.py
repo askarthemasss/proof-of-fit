@@ -25,6 +25,9 @@ class Operation(str, Enum):
     STRUCTURED_ATTEMPT = "structured_attempt"
     MEMORY_SAVE = "memory_save"
     MEMORY_SEARCH = "memory_search"
+    EMBEDDING_ENQUEUE = "embedding_enqueue"
+    EMBEDDING_CANCEL = "embedding_cancel"
+    EMBEDDING_WORKER = "embedding_worker"
 
 VersionId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,95}$")]
 TokenCount = Annotated[int, Field(ge=0, le=1_000_000_000, strict=True)]

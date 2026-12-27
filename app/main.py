@@ -36,6 +36,8 @@ async def lifespan(app):
         validate_agent_role(store)
         from .memory_store import validate_memory_role
         validate_memory_role(store)
+        from .embedding_queue import validate_queue_role
+        validate_queue_role(store)
         app.state.workspace = store
         model_dir = environ.get("PROOF_FIT_MODEL_DIR")
         if model_dir:
@@ -72,8 +74,12 @@ async def local_security(request: Request, call_next):
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOSTED_POLICY.host] if HOSTED_POLICY else ["localhost","127.0.0.1","testserver"])
 app.include_router(workspace_router)
 app.include_router(metrics_router)
-from .memory_api import router as memory_router
-app.include_router(memory_router)
+if find_spec("psycopg"):
+    from .embedding_queue_api import router as queue_router
+    app.include_router(queue_router)
+if find_spec("psycopg"):
+    from .memory_api import router as memory_router
+    app.include_router(memory_router)
 if find_spec("psycopg") and find_spec("mcp"):
     from .agent_api import router as agent_router
     app.include_router(agent_router)
