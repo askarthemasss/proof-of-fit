@@ -36,6 +36,10 @@ flowchart LR
   F --> GRA[Guarded scripted planner]
   GRA -->|Official MCP memory transport| MCP[Scoped search / approved note tool]
   MCP --> P
+  UI -->|Explicit member consent| MEM[Private vector memory]
+  MEM -->|Summary-only local model| E
+  MEM -->|Member + tenant RLS| P
+  MEM -->|Manual search / forget| UI
   F -->|Scoped enqueue and status| J[Embedding job and attempt queue]
   J --> P
   W[Explicit local member worker] -->|Fenced claim| J
@@ -64,16 +68,17 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | --- | --- |
 | Web UI | Angular 22.3.4, strict TypeScript, responsive CSS and signals; legacy read-only archive explorer remains available |
 | API | FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1; structured historical matrix and scoped assessment endpoints |
-| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding tables |
+| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding and member-private memory tables |
 | Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations; opt-in real ONNX MiniLM 384-d exact cosine, RRF and local cross-encoder reranking |
 | Guarded agent | Pinned MCP Python SDK 1.29.0, fixed scripted plan, validated structured tool receipts, member/tenant-scoped durable runs and digest-bound local note approval |
+| Long-term memory | Explicit member-authored summary, pinned local 384-d embedding, versioned source citation, scoped cosine search, active-row forget; no automatic agent recall |
 | Background indexing | Member-scoped durable PostgreSQL jobs, expiring leases, fenced claim/atomic completion, bounded attempt history, local CLI worker and Angular status |
 | Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
 | Observability and admission | Member-scoped append-only PostgreSQL trace events; measured latency and explicit usage coverage; atomic member rate limits; opt-in bounded structured-output library |
-| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, LLM-driven planning and vector memory, hosted worker scheduler, OpenTelemetry, production auth and deployment |
+| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, LLM-driven planning and policy-approved agent memory integration, hosted worker scheduler, OpenTelemetry, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -109,7 +114,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent, observability/admission or queue tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent, observability/admission or queue and consented-memory tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -145,6 +150,11 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | GET | /api/workspace/documents/{uuid} | Bearer | Tenant source metadata; absent/other-tenant returns 404 |
 | POST | /api/workspace/search | Bearer | Version-filtered cited chunks; mode lexical (default), semantic or hybrid |
 | GET | /api/workspace/retrieval-capabilities | Bearer | Enabled retrieval modes |
+| GET | /api/workspace/memory | Bearer | List up to 100 member-private memory summaries, with citation metadata |
+| POST | /api/workspace/memory | Bearer | Explicitly consent to saving one member-authored summary and local vector |
+| GET | /api/workspace/memory/{uuid} | Bearer | Retrieve own memory; absent/other member returns 404 |
+| POST | /api/workspace/memory/search | Bearer | Version-scoped, member-private local vector retrieval |
+| DELETE | /api/workspace/memory/{uuid} | Bearer | Explicit owner forget; deletes active memory row and vector |
 | POST | /api/workspace/documents/{document_id}/embed | Bearer | Idempotently embed existing tenant source when enabled |
 | POST | /api/workspace/agent-runs | Bearer | Idempotent scripted MCP read plan; no note is saved |
 | GET | /api/workspace/agent-runs | Bearer | Last 30 member-owned durable runs |
@@ -267,7 +277,7 @@ sequenceDiagram
 
 A proposed note is **not saved** until the member explicitly approves its exact displayed SHA-256 effect digest. The approval expires after 15 minutes; the tool registry cannot choose another action, destination or scope. Both note and run update commit in one database transaction. A mismatched or unverified tool result rolls back the local note. Retrying the same run UUID/request or the same approved digest returns the durable committed result; conflicting requests fail. No blanket exactly-once promise is made for external tools. Run/trace and notes are isolated by both tenant and member with forced RLS, while the read tool can access only the current tenant's versioned source corpus.
 
-Durably recorded tool attempts include actual measured latency, outcome and SHA-256 identities for arguments, input schema and validated result. An unverified write rolls back both note and approval transition, so its failed attempt is not a committed tool receipt. Raw source text and the raw query are not persisted in these receipts. Source titles and citation URLs are retained as provided metadata; hashes are integrity IDs, not anonymization. Use only appropriate non-sensitive local data. A read can attempt twice for a structured/protocol error; a write is not automatically retried. The browser can refresh the recent runs after a lost response, or retry the same request identifier. This guarded workflow does not expose a remote MCP endpoint, call a language model, provide token/cost statistics, or implement general autonomous reasoning. The separate P3 corpus modes can perform opt-in local embedding and reranker inference. Durable notes are local run memory, not vector memory. The official SDK initializes and sends real MCP tool requests, without network calls or credentials beyond the existing scoped database connection.
+Durably recorded tool attempts include actual measured latency, outcome and SHA-256 identities for arguments, input schema and validated result. An unverified write rolls back both note and approval transition, so its failed attempt is not a committed tool receipt. Raw source text and the raw query are not persisted in these receipts. Source titles and citation URLs are retained as provided metadata; hashes are integrity IDs, not anonymization. Use only appropriate non-sensitive local data. A read can attempt twice for a structured/protocol error; a write is not automatically retried. The browser can refresh the recent runs after a lost response, or retry the same request identifier. This guarded workflow does not expose a remote MCP endpoint, call a language model, provide token/cost statistics, or implement general autonomous reasoning. The separate P3 corpus modes can perform opt-in local embedding and reranker inference. Durable notes are local run context, separate from optional explicitly consented vector memory. The official SDK initializes and sends real MCP tool requests, without network calls or credentials beyond the existing scoped database connection.
 
 ## P5: local execution observability and model controls
 
@@ -325,6 +335,40 @@ CHROMIUM_MODULE="$PWD/frontend/node_modules/@sparticuz/chromium/build/index.js" 
 python -B -m scripts.workspace_browser_smoke
 ```
 Alternatively use a locally installed Chromium via `CHROMIUM_EXECUTABLE` and set `PLAYWRIGHT_MODULE` to its Playwright entrypoint. The runner creates and destroys its own PostgreSQL fixture. Browser tests perform no model calls or external requests. The CI workflow declares this same browser step; hosted results can be inspected once the workflow executes. The packaged Linux headless Chromium flags include disabled browser sandboxing; use only for these disposable, network-intercepted local fixtures, not arbitrary websites or production browser use. The older archive smoke supports an installed sandboxed Chromium.
+
+## P8: explicit long-term vector evidence memory
+
+This is an **opt-in, member-operated** memory, separate from the scripted run and tool receipts. It is not automatic chat history, a generated summary, or an agent context injection mechanism. Apply `0007_consented_vector_memory.sql` after earlier numbered migrations, enable the same P3 local model files if wanted, and use the authenticated **Consented long-term evidence memory** panel. Search the versioned source corpus first, select a real cited chunk, write a concise non-sensitive summary, and explicitly confirm consent. The server verifies the citation in the authenticated tenant without reading its raw text for memory. It embeds **only** the member-authored summary, stores the normalized 384-dimensional vector and summary hash, and preserves a reference to the immutable source chunk. Source URL/title/version/offsets and hashes are derived from the existing document/chunk on read, not accepted as invented citation metadata. No external inference or billed provider.
+
+```mermaid
+sequenceDiagram
+    actor Owner as Authenticated member
+    participant UI as Angular panel
+    participant API as Memory API
+    participant DB as PostgreSQL member + tenant RLS
+    participant M as Pinned local MiniLM
+    Owner->>UI: Select source citation, author summary, affirm consent
+    UI->>API: POST memory with exact request UUID
+    API->>DB: Scoped transaction, private member lock, verify citation and quota
+    API->>M: Embed summary only
+    M-->>API: Valid normalized vector
+    API->>DB: Insert one consented memory row
+    DB-->>UI: Summary and verified source citation, no vector exposed
+    Owner->>UI: Version-scoped memory query
+    UI->>API: POST memory/search
+    API->>DB: Read only this member's matching-version vectors
+    API->>M: Embed query locally
+    API-->>UI: Bounded cosine-ranked summary/citations
+    Owner->>UI: Confirm forget
+    UI->>API: DELETE memory UUID
+    API->>DB: Delete active row, summary and vector
+```
+
+Memory summaries are <=600 characters and <=1,200 UTF-8 bytes; at most 100 active memories per member. P5 database-clock admission also bounds each member to 12 memory save requests and 20 memory search requests per minute; exhausted requests return 429 before inference. The metrics dashboard records only bounded operation/model metadata and measured real local embedding batches, not raw summary or query content, source IDs or credentials. A transaction-scoped member lock serializes concurrent saves/deletes and checks quota before inference. Exactly repeated UUID/content/source returns the same saved row while that row exists; conflicts do not overwrite. If a save response is lost, refresh and reconcile the original ID, or explicitly retry that same ID. No automatic retry, auto-eviction or auto-recall. Queries are bounded to 250 characters, results <=10 and exact source version, cosine heuristic 0.24 is not calibrated confidence. Other members of the same tenant and all other tenants get unknown-memory 404 for known IDs. No model files (including the current private hosted profile): save/search fail closed, listing/forget remain available. Raw vector values are never returned in normal API responses.
+
+The explicit consent gate rejects unchecked/forged consent, extra fields, raw oversize text and conservative sensitive-looking patterns (emails, URL text, long numeric and token-like strings, obvious credential assignments). **This is not comprehensive PII detection or anonymization**; names and context can evade pattern checks. Use appropriate non-sensitive synthetic/approved summaries. Instruction-like text is rendered inert and passed to the embedding-only model as data, not to a tool or generative agent. Owner forget deletes the active memory row and vector in PostgreSQL; it does not delete cited sources, prior run notes, exported copies or backups, and does not promise physical secure erasure. An explicit fresh request may save a new summary later. Tenant/operator DB administrative access remains a separate trust boundary.
+
+Verified with actual disposable PostgreSQL plus the pinned ONNX runtime: 4/4 model-enabled test methods (consent/disabled guards, failure rollback/direct RLS, summary-only actual embedding call and provenance, same-tenant member/cross-tenant isolation, idempotent save, vector recall, owner forget even when models disabled, concurrent 99→100 quota with only one embedding). Actual model-enabled Chromium workflow passed consent gating, deliberately lost committed save response recovery, vector retrieval, inert markup, owner persistence after sign-out/re-login and two-step forget, another tenant denial, responsive widths and no unexpected outbound or JavaScript errors. Additional regression gates use the existing local semantic CI. No learned user preferences, automatic document/PII retention, generated answer or production hosting claim.
 
 ## Research history: Phase 0
 

@@ -22,6 +22,10 @@ def request_operation(request: Request) -> Operation | None:
     if request.method!="POST":
         return None
     path=request.url.path
+    if path=="/api/workspace/memory":
+        return Operation.MEMORY_SAVE
+    if path=="/api/workspace/memory/search":
+        return Operation.MEMORY_SEARCH
     if path=="/api/workspace/documents":
         return Operation.CORPUS_INGEST
     if path=="/api/workspace/search":
