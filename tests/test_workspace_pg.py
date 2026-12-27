@@ -192,6 +192,42 @@ class WorkspacePostgresTests(unittest.TestCase):
             denied = self.client.get(f"/api/workspace/assessments/{other['id']}",headers=header)
             self.assertEqual((denied.status_code,denied.json()),(absent.status_code,absent.json()))
 
+    def test_member_private_assessment_feedback(self):
+        from app.workspace_store import WorkspaceStore
+        import psycopg
+        member,token=uuid4(),token_urlsafe(32)
+        with psycopg.connect(self.admin) as conn:
+            conn.execute("INSERT INTO proof_fit.member(tenant_id,id,display_name) VALUES (%s,%s,'Feedback peer')",(self.a[0],member))
+            conn.execute("INSERT INTO proof_fit.access_token(digest,tenant_id,member_id,expires_at) VALUES (%s,%s,%s,statement_timestamp()+interval '8 hours')",
+                (hashlib.sha256(token.encode()).digest(),self.a[0],member))
+        peer=(self.a[0],member,token)
+        row=self.save(self.a,"Feedback proof")
+        path=f"/api/workspace/assessments/{row['id']}/feedback"
+        own,other,outsider=self.auth(self.a),self.auth(peer),self.auth(self.b)
+        self.assertEqual(self.client.get(path).status_code,401)
+        self.assertEqual(self.client.get(path,headers=outsider).status_code,404)
+        self.assertEqual(self.client.post(path,headers=outsider,json={"rating":"helpful"}).status_code,404)
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":"fake"}).status_code,422)
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":"helpful","text":"secret"}).status_code,422)
+        self.assertEqual(self.client.get(path,headers=own).json()["rating"],None)
+        helpful=self.client.post(path,headers=own,json={"rating":"helpful"})
+        self.assertEqual(helpful.status_code,200,helpful.text)
+        helpful=helpful.json()
+        self.assertEqual((helpful["rating"],helpful["helpful"],helpful["not_helpful"]),("helpful",1,0))
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":"helpful"}).json(),helpful)
+        self.assertEqual(self.client.get(path,headers=other).json(),{"rating":None,"updated_at":None,"helpful":0,"not_helpful":0,"truncated":False})
+        self.assertEqual(self.client.post(path,headers=other,json={"rating":"not_helpful"}).json()["not_helpful"],1)
+        self.assertEqual(self.client.get(path,headers=own).json(),helpful)
+        with WorkspaceStore(self.dsn).scoped(peer[2]) as (cursor,_):
+            cursor.execute("SELECT rating FROM proof_fit.assessment_feedback WHERE assessment_id=%s",(row["id"],))
+            self.assertEqual(cursor.fetchall(),[{"rating":"not_helpful"}])
+        changed=self.client.post(path,headers=own,json={"rating":"not_helpful"}).json()
+        self.assertEqual((changed["helpful"],changed["not_helpful"]),(0,1))
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":None}).json()["rating"],None)
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":None}).json()["not_helpful"],0)
+        self.assertEqual(self.client.get(path,headers=other).json()["rating"],"not_helpful")
+        self.assertEqual(self.client.get(f"/api/workspace/assessments/{row['id']}",headers=own).json(),row)
+
     def test_concurrent_alternating_tenant_requests(self):
         # Concurrent real DB-backed requests must not bleed transaction scope.
         # Compare only our unique test rows, other test methods also save fixtures.

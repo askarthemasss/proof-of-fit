@@ -49,6 +49,8 @@ class WorkspaceStore:
                 from .rate_control import verify_rate_table
                 verify_trace_table(cursor)
                 verify_rate_table(cursor)
+                from .assessment_feedback import verify_feedback_table
+                verify_feedback_table(cursor)
 
     @contextmanager
     def scoped(self, token: str):

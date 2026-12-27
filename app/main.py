@@ -73,6 +73,8 @@ async def local_security(request: Request, call_next):
 # Validate the Host before any admission or telemetry side effect.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOSTED_POLICY.host] if HOSTED_POLICY else ["localhost","127.0.0.1","testserver"])
 app.include_router(workspace_router)
+from .assessment_feedback import router as feedback_router
+app.include_router(feedback_router)
 app.include_router(metrics_router)
 if find_spec("psycopg"):
     from .embedding_queue_api import router as queue_router
