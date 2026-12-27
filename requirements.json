@@ -1,0 +1,14 @@
+[
+ {"id":"R01","requirement":"Scoped read:user can GET own profile","steps":["profile"],"sources":["api-usage","tag-auth"]},
+ {"id":"R02","requirement":"Read:issue credential cannot create and does not alter issues","steps":["before","forbidden_create","after"],"sources":["api-usage","tag-auth"],"mutations":true},
+ {"id":"R03","requirement":"Enumerate five known issues with page limit 2 without omissions or duplicate records","steps":["page_1","page_2","page_3","page_4"],"sources":["api-usage"]},
+ {"id":"R04","requirement":"Create with exactly two existing labels and verify persisted result","steps":["create","readback"],"sources":["tag-issue"],"mutations":true},
+ {"id":"R05","requirement":"Close and reopen fixture issue with independent reads","steps":["close","closed_readback","reopen","open_readback"],"sources":["tag-issue"],"mutations":true},
+ {"id":"R06","requirement":"Nonexistent visible-repository issue returns 404","steps":["missing"],"sources":["tag-issue"]},
+ {"id":"R07","requirement":"Unrelated non-admin user cannot access private repository issues","steps":["positive_control","denied_private"],"sources":["tag-auth"]},
+ {"id":"R08","requirement":"Signed issue-open webhook with exact issue number and valid raw-body HMAC","steps":["hook_create","issue_create","webhook_received"],"sources":["webhooks"],"mutations":true},
+ {"id":"R09","requirement":"Two identical creates with same Idempotency-Key yield exactly one persisted issue","steps":["before","first_create","second_create","after"],"sources":["tag-issue"],"mutations":true},
+ {"id":"R10","requirement":"Empty title rejected with no newly persisted issue","steps":["before","bad_create","after"],"sources":["tag-issue"],"mutations":true},
+ {"id":"R11","requirement":"HTTP-signature authentication via SSH key is documented for this exact version","steps":[],"sources":["api-usage"]},
+ {"id":"R12","requirement":"Atomic rollback of issue creation on failed webhook delivery","steps":[],"sources":[]}
+]

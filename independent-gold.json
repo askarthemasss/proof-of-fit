@@ -1,0 +1,6 @@
+{
+ "method":"Independent sibling preregistered expected classifications from version-family official docs and exact tagged source before accessing any run outputs; R11 version-drift trap proved docs absent. These are hypotheses, not measured outcomes; environment failures are UNKNOWN, not provider defects.",
+ "versions":["1.23.8","1.24.6"],
+ "predictions":{"R01":"VERIFIED","R02":"VERIFIED","R03":"VERIFIED","R04":"VERIFIED","R05":"VERIFIED","R06":"VERIFIED","R07":"VERIFIED","R08":"VERIFIED","R09":"FAILED","R10":"VERIFIED","R11":"UNKNOWN","R12":"UNKNOWN"},
+ "caveats":{"R08":"Local receiver and provider hook configuration must succeed before test; blocked setup is UNKNOWN.","R09":"Two distinct persisted issues required to refute; do not extrapolate to timeout handling.","R11":"Newer unversioned docs mention SSH signature authentication, pinned version-family pages do not; do not borrow newer citation.","R12":"Intentionally untested; no supported evidence."}
+}
