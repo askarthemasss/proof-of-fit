@@ -5,7 +5,7 @@ from uuid import UUID
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
 from .catalog import Matrix, Version
 
@@ -24,6 +24,14 @@ class AssessmentCreate(Strict):
     label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     version: Version
     scenario_id: Annotated[str, StringConstraints(min_length=1, max_length=80)] | None = None
+
+    @field_validator("label")
+    @classmethod
+    def valid_postgres_label(cls, label: str) -> str:
+        # PostgreSQL text cannot represent NUL. Reject before attempting storage.
+        if "\x00" in label:
+            raise ValueError("Assessment label must not contain NUL")
+        return label
 
 class AssessmentSummary(Strict):
     id: UUID

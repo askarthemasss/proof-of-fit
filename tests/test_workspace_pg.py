@@ -124,6 +124,14 @@ class WorkspacePostgresTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/workspace/assessments",headers={**self.auth(self.a),"Origin":"https://attacker.invalid"},
             json={"label":"cross-origin","version":"1.23.8"}).status_code,403)
 
+    def test_nul_in_label_rejected_without_insert(self):
+        header = self.auth(self.a)
+        before = self.client.get("/api/workspace/assessments",headers=header).json()
+        response = self.client.post("/api/workspace/assessments",headers=header,
+            json={"label":"invalid\x00label","version":"1.23.8"})
+        self.assertEqual(response.status_code,422)
+        self.assertEqual(self.client.get("/api/workspace/assessments",headers=header).json(),before)
+
     def test_rls_denies_direct_row_access_without_scope_and_cross_tenant_insert(self):
         import psycopg
         from app.workspace_store import WorkspaceStore
