@@ -79,9 +79,11 @@ def list_runs(cursor):
         WHERE state<>'planning' ORDER BY created_at DESC,id LIMIT 30""")
     return [view(row) for row in cursor.fetchall()]
 
-def effect_digest(run_id, version, citations):
+def effect_digest(principal, run_id, version, citations):
     return canonical_hash({
         "intent":"save_local_evidence_note",
+        "tenant_id":str(principal["tenant_id"]),
+        "member_id":str(principal["member_id"]),
         "run_id":str(run_id),
         "source_version":version,
         "citations":[c.model_dump(mode="json") for c in citations],
@@ -121,7 +123,7 @@ def start_run(cursor, principal, body:RunCreate):
     if not citations:
         return persist_run(cursor,body.run_id,"no_match",[],trace,None)
     return persist_run(cursor,body.run_id,"awaiting_approval",citations,trace,
-                       effect_digest(body.run_id,body.source_version,citations))
+                       effect_digest(principal,body.run_id,body.source_version,citations))
 
 def approve_run(cursor, principal, run_id, body:Approval):
     # Serialize concurrent approvals; run and note commit in the same transaction.
@@ -136,7 +138,7 @@ def approve_run(cursor, principal, run_id, body:Approval):
     if row["state"]!="awaiting_approval" or row["approval_expires_at"]<=datetime.now(timezone.utc):
         raise Conflict("No current approval is pending")
     citations=CitationList(citations=row["citations"]).citations
-    if effect_digest(run_id,row["source_version"],citations)!=expected:
+    if effect_digest(principal,run_id,row["source_version"],citations)!=expected:
         raise Conflict("Stored effect is inconsistent")
     trace=[Trace(**item) for item in row["trace"]]
     def save():

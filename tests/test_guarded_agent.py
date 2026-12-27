@@ -91,8 +91,10 @@ class AgentPostgresTests(unittest.TestCase):
             self.assertEqual(self.client.get(path,headers=self.auth(principal)).status_code,404)
             self.assertEqual(self.confirm(principal,run["id"],run["effect_sha256"]).status_code,404)
         # Same tenant member can see corpus but not another member's run or approval.
-        same_tenant=self.start(self.second,version)[1]
+        same_tenant=self.start(self.second,version,run["id"])[1]
         self.assertEqual(same_tenant["citations"][0]["document_id"],doc["id"])
+        self.assertNotEqual(same_tenant["effect_sha256"],run["effect_sha256"])
+        self.assertEqual(self.confirm(self.second,run["id"],run["effect_sha256"]).status_code,409)
         other=self.start(self.b,version)[1]
         self.assertEqual(other["state"],"no_match")
         self.assertEqual(other["citations"],[])
