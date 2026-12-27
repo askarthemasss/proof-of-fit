@@ -89,10 +89,30 @@ try {
     memoryId=savedMemories[0].id;
     assert.equal(savedMemories[0].consent_version,'member_manual_summary_v1');
     await page.locator('#memory-query').fill('chunkproof evidence memory');
+    // Delay an actual response while editing query. Old results must not reappear.
+    let captured, release;
+    const started=new Promise(resolve=>{captured=resolve;});
+    const gate=new Promise(resolve=>{release=resolve;});
+    await page.route(base+'/api/workspace/memory/search',async route=>{
+      const result=await route.fetch();
+      assert.equal(result.status(),200);
+      captured();await gate;
+      await route.fulfill({response:result});
+    },{times:1});
+    await page.getByRole('button',{name:'Search private memory'}).click();
+    await started;
+    await page.locator('#memory-query').fill('different query');
+    release();
+    await page.getByText('Memory query or version changed. Search again.').waitFor();
+    assert.equal(await page.locator('.memory-hit').count(),0);
+    await page.locator('#memory-query').fill('chunkproof evidence memory');
     await page.getByRole('button',{name:'Search private memory'}).click();
     await page.locator('.memory-hit').waitFor();
     assert.match(await page.locator('.memory-hit').innerText(),/Chunkproof private evidence memory/);
     assert.equal(await page.locator('.memory-hit script').count(),0);
+    await page.locator('#memory-version').fill('changed-version');
+    assert.equal(await page.locator('.memory-hit').count(),0);
+    await page.getByText('Memory query or version changed. Search again.').waitFor();
     await page.getByLabel('Retrieval mode').selectOption('lexical');
   }
   if(!process.env.PROOF_FIT_MODEL_DIR){

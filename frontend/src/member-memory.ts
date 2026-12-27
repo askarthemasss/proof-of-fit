@@ -25,9 +25,10 @@ export class MemberMemory implements OnInit, OnDestroy {
   readonly busy=signal(false);
   readonly status=signal('');
   private alive=true;
+  private searchEpoch=0;
   ngOnInit():void {void this.refresh();}
   ngOnDestroy():void {
-    this.alive=false;this.pendingDraft.set(null);this.rows.set([]);this.hits.set([]);this.summary.set('');
+    this.alive=false;++this.searchEpoch;this.pendingDraft.set(null);this.rows.set([]);this.hits.set([]);this.summary.set('');
     this.query.set('');this.consent.set(false);this.selectedSource.set('');this.forgetId.set(null);
   }
   private async request<T>(suffix:string,method='GET',body?:object):Promise<T>{
@@ -47,7 +48,7 @@ export class MemberMemory implements OnInit, OnDestroy {
   private confirmSaved(row:Memory,message:string):void {
     this.rows.update(rows=>[row,...rows.filter(r=>r.id!==row.id)].slice(0,100));
     this.pendingDraft.set(null);this.summary.set('');this.consent.set(false);this.selectedSource.set('');
-    this.version.set(row.source_version);this.status.set(message);
+    this.setVersion(row.source_version);this.status.set(message);
   }
   async refresh():Promise<void>{
     if(this.busy())return;
@@ -87,13 +88,27 @@ export class MemberMemory implements OnInit, OnDestroy {
       }else this.failure(error,'Save not confirmed. Refresh or retry the same consented request identifier.');
     }finally{if(this.alive)this.busy.set(false);}
   }
+  private invalidateSearch():void {
+    ++this.searchEpoch;this.hits.set([]);this.searched.set(false);
+    this.status.set('Memory query or version changed. Search again.');
+  }
+  setQuery(value:string):void {
+    if(this.query()===value)return;
+    this.query.set(value);this.invalidateSearch();
+  }
+  setVersion(value:string):void {
+    if(this.version()===value)return;
+    this.version.set(value);this.invalidateSearch();
+  }
   async search():Promise<void>{
     if(this.busy()||!this.modelEnabled()||!this.query().trim()||!this.version().trim())return;
+    const epoch=++this.searchEpoch;
+    const body={query:this.query().trim(),source_version:this.version().trim(),limit:5};
     this.busy.set(true);this.hits.set([]);this.searched.set(false);
     try{
-      const hits=await this.request<SearchHit[]>('/search','POST',{query:this.query().trim(),source_version:this.version().trim(),limit:5});
-      if(this.alive){this.hits.set(hits);this.searched.set(true);this.status.set('Private vector memory search completed; no agent actions or generated answer.');}
-    }catch(error){this.failure(error,'Memory search failed. Use a valid non-sensitive query and verify the local model is enabled.');}
+      const hits=await this.request<SearchHit[]>('/search','POST',body);
+      if(this.alive&&epoch===this.searchEpoch){this.hits.set(hits);this.searched.set(true);this.status.set('Private vector memory search completed; no agent actions or generated answer.');}
+    }catch(error){if(epoch===this.searchEpoch||(error instanceof MemoryApiError&&error.status===401))this.failure(error,'Memory search failed. Use a valid non-sensitive query and verify the local model is enabled.');}
     finally{if(this.alive)this.busy.set(false);}
   }
   async forget(id:string):Promise<void>{

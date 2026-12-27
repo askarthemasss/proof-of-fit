@@ -16,9 +16,9 @@
     </div>
     <div>
       <label for="memory-version">Memory source version</label>
-      <input id="memory-version" maxlength="80" [value]="version()" (input)="version.set($any($event.target).value)">
+      <input id="memory-version" maxlength="80" [value]="version()" (input)="setVersion($any($event.target).value)">
       <label for="memory-query">Private memory vector query</label>
-      <input id="memory-query" maxlength="250" [value]="query()" (input)="query.set($any($event.target).value)">
+      <input id="memory-query" maxlength="250" [value]="query()" (input)="setQuery($any($event.target).value)">
       <button class="primary" [disabled]="busy()||!modelEnabled()||!query().trim()||!version().trim()" (click)="search()">Search private memory</button>
       @if(searched()){
         <h3>Matching private memories</h3>
