@@ -27,6 +27,11 @@ def validate_queue_role(store):
             WHERE n.nspname='proof_fit' AND c.relname IN ('embedding_job','embedding_attempt')
               AND c.relrowsecurity AND c.relforcerowsecurity
               AND NOT pg_has_role(current_user,c.relowner,'MEMBER')
+              AND has_table_privilege(current_user,c.oid,'SELECT')
+              AND has_table_privilege(current_user,c.oid,'INSERT')
+              AND NOT has_table_privilege(current_user,c.oid,'DELETE,TRUNCATE')
+              AND NOT has_column_privilege(current_user,c.oid,'tenant_id','UPDATE')
+              AND NOT has_column_privilege(current_user,c.oid,'member_id','UPDATE')
         """)
         if cursor.fetchone()["protected"] != 2:
             raise RuntimeError("Apply the embedding queue migration with forced RLS and use a non-owner API runtime role.")

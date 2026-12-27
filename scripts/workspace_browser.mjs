@@ -148,6 +148,8 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   assert.equal(summary.operations.find(x=>x.operation==='corpus_ingest').events,2);
   assert.equal(summary.operations.find(x=>x.operation==='agent_run').events,1);
   assert.equal(summary.operations.find(x=>x.operation==='agent_approve').events,2);
+  assert.equal(summary.operations.find(x=>x.operation==='embedding_enqueue').events,1);
+  assert.equal(summary.operations.find(x=>x.operation==='embedding_cancel').events,1);
   if(process.env.PROOF_FIT_MODEL_DIR){
     for(const operation of ['embedding_batch','rerank_batch']){
       const modelMetric=summary.operations.find(x=>x.operation===operation);
