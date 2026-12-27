@@ -152,6 +152,9 @@ class AgentPostgresTests(unittest.TestCase):
         self.assertEqual(self.client.post(path,headers=self.auth(self.a),json={
             "run_id":str(uuid4()),"source_version":version,"query":"Unique corpus","tenant_id":str(self.b[0])
         }).status_code,422)
+        self.assertEqual(self.client.post(path,headers=self.auth(self.a),json={
+            "run_id":str(uuid4()),"source_version":version,"query":"Unique corpus","mode":"hybrid"
+        }).status_code,422)
         self.assertEqual(self.client.post(path,headers=self.auth(self.a),content=b" "*4097).status_code,415)
         self.assertEqual(self.client.post(path,headers={**self.auth(self.a),"Content-Type":"application/json"},
                                           content=b" "*4097).status_code,413)

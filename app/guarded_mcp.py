@@ -72,7 +72,7 @@ def build_search_server(cursor):
         for row in rows:
             hit = SearchHit(**row)
             # Deliberately do not expose raw source excerpts to the planner or trace.
-            identities.append(Citation(**hit.model_dump(exclude={"text","rank"})))
+            identities.append(Citation(**hit.model_dump(include=set(Citation.model_fields))))
         return CitationList(citations=identities)
     return server
 

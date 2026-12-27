@@ -30,6 +30,7 @@ class RunCreate(SearchRequest):
     # UUID is chosen by the caller before submission; retries reuse it.
     run_id: UUID
     limit: Literal[3] = 3
+    mode: Literal["lexical"] = "lexical"  # fixed capability, never silently accept another mode
 
 class Approval(Strict):
     effect_sha256: Hash
