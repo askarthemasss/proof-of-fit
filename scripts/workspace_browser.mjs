@@ -13,6 +13,7 @@ const base = process.env.WORKSPACE_TEST_URL;
 const tokens = [process.env.WORKSPACE_TEST_TOKEN_A, process.env.WORKSPACE_TEST_TOKEN_B];
 const errors = [], outbound = [];
 let deliberateLostResponse=false;
+let memoryId=null;
 try {
   const page = await browser.newPage({ viewport: {width:1280,height:900} });
   page.on('pageerror', error=>errors.push(String(error)));
@@ -63,7 +64,40 @@ try {
     assert.match(await page.locator('.retrieval-hit').innerText(),/Reranked.*ms-marco-minilm-l6-v2/);
     assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source/);
     assert.equal(await page.locator('.retrieval-hit script').count(),0);
+    await page.locator('#memory-source').selectOption({index:1});
+    await page.locator('#memory-summary').fill('Chunkproof private evidence memory. <script>alert(1)</script>');
+    assert.equal(await page.getByRole('button',{name:'Save private memory'}).isEnabled(),false);
+    await page.locator('#memory-consent').check();
+    // Actual commit followed by a deliberately lost consented memory response.
+    await page.route(base+'/api/workspace/memory',async route=>{
+      if(route.request().method()!=='POST')return route.continue();
+      const response=await route.fetch();
+      assert.equal(response.status(),201);
+      deliberateLostResponse=true;
+      await route.abort('failed');
+    },{times:1});
+    await page.getByRole('button',{name:'Save private memory'}).click();
+    await page.getByText('Save not confirmed. Refresh or retry the same consented request identifier.').waitFor();
+    await page.getByRole('button',{name:'Refresh memories'}).click();
+    await page.getByText('Recovered your previously consented memory from storage.').waitFor();
+    assert.equal(await page.locator('.memory-entry').count(),1);
+    assert.equal(await page.locator('.memory-entry script').count(),0);
+    const entries=await page.request.get(base+'/api/workspace/memory',{headers:{Authorization:'Bearer '+tokens[0]}});
+    assert.equal(entries.status(),200);
+    const savedMemories=await entries.json();
+    assert.equal(savedMemories.length,1);
+    memoryId=savedMemories[0].id;
+    assert.equal(savedMemories[0].consent_version,'member_manual_summary_v1');
+    await page.locator('#memory-query').fill('chunkproof evidence memory');
+    await page.getByRole('button',{name:'Search private memory'}).click();
+    await page.locator('.memory-hit').waitFor();
+    assert.match(await page.locator('.memory-hit').innerText(),/Chunkproof private evidence memory/);
+    assert.equal(await page.locator('.memory-hit script').count(),0);
     await page.getByLabel('Retrieval mode').selectOption('lexical');
+  }
+  if(!process.env.PROOF_FIT_MODEL_DIR){
+    assert.equal(await page.getByRole('button',{name:'Save private memory'}).isEnabled(),false);
+    await page.getByText(/Local vector model disabled/).waitFor();
   }
   // Actual database commit followed by a deliberately lost client response.
   // Reconciliation is explicit; the client must not automatically retry.
@@ -144,6 +178,11 @@ try {
   assert.equal(results.status(),404);
   const hiddenRun=await page.request.get(base+'/api/workspace/agent-runs/'+agentRun.id,{headers:{Authorization:'Bearer '+tokens[1]}});
   assert.equal(hiddenRun.status(),404);
+  await page.getByText('No private memories saved.',{exact:true}).waitFor();
+  if(memoryId){
+    const denied=await page.request.get(base+'/api/workspace/memory/'+memoryId,{headers:{Authorization:'Bearer '+tokens[1]}});
+    assert.equal(denied.status(),404);
+  }
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
   await page.reload();
   await page.getByRole('heading',{name:'Open your workspace'}).waitFor();
@@ -152,6 +191,16 @@ try {
   await page.getByRole('button',{name:/Tenant A browser proof/}).click();
   await page.getByRole('heading',{name:'Tenant A browser proof',exact:true}).waitFor();
   assert.equal(await page.locator('.evidence-row').count(),12);
+  if(memoryId){
+    await page.locator('.memory-entry').waitFor();
+    await page.getByRole('button',{name:'Forget memory',exact:true}).click();
+    await page.getByRole('button',{name:'Confirm forget',exact:true}).click();
+    await page.getByText('Forgot the stored memory summary and vector from the active database.').waitFor();
+    const forgotten=await page.request.get(base+'/api/workspace/memory',{headers:{Authorization:'Bearer '+tokens[0]}});
+    assert.deepEqual(await forgotten.json(),[]);
+    assert.equal(await page.locator('.memory-entry').count(),0);
+    console.log('Actual consented local vector memory save, lost-response recovery, vector retrieval, isolation, persistence, and forget passed.');
+  }
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
   console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, zero unexpected JS errors/outbound requests.');
