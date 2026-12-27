@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 from os import environ
+from importlib.util import find_spec
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -22,6 +23,8 @@ async def lifespan(app):
         from .workspace_store import WorkspaceStore
         store = WorkspaceStore(dsn)
         store.validate_role()
+        from .agent_runtime import validate_agent_role
+        validate_agent_role(store)
         app.state.workspace = store
     yield
 
@@ -45,6 +48,9 @@ async def local_security(request: Request, call_next):
     return response
 
 app.include_router(workspace_router)
+if find_spec("psycopg") and find_spec("mcp"):
+    from .agent_api import router as agent_router
+    app.include_router(agent_router)
 
 app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
 
