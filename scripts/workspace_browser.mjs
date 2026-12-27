@@ -52,6 +52,29 @@ try {
   assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source.*<script>alert\(1\)<\/script>/);
   assert.match(await page.locator('.retrieval-hit').innerText(),/https:\/\/docs\.example\.invalid\/fixture/);
   assert.equal(await page.locator('.retrieval-hit script').count(),0);
+  // An actual search result must be invalidated by editing the corpus query or version.
+  await page.getByLabel('Lexical query (uses the selected source version)').fill('different query');
+  assert.equal(await page.locator('.retrieval-hit').count(),0);
+  await page.getByLabel('Lexical query (uses the selected source version)').fill('chunkproof');
+  let corpusCaptured, corpusRelease;
+  const corpusStarted=new Promise(resolve=>{corpusCaptured=resolve;});
+  const corpusGate=new Promise(resolve=>{corpusRelease=resolve;});
+  await page.route(base+'/api/workspace/search',async route=>{
+    const response=await route.fetch();
+    assert.equal(response.status(),200);
+    corpusCaptured();await corpusGate;
+    await route.fulfill({response});
+  },{times:1});
+  await page.getByRole('button',{name:'Search corpus'}).click();
+  await corpusStarted;
+  await page.getByLabel('Source version',{exact:true}).fill('browser-source-v2');
+  corpusRelease();
+  await page.getByText('Corpus query, version or mode changed. Search again.').waitFor();
+  await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Search corpus'&&!b.disabled));
+  assert.equal(await page.locator('.retrieval-hit').count(),0);
+  await page.getByLabel('Source version',{exact:true}).fill('browser-source-v1');
+  await page.getByRole('button',{name:'Search corpus'}).click();
+  await page.locator('.retrieval-hit').waitFor();
   if (process.env.PROOF_FIT_MODEL_DIR) {
     await page.getByRole('button',{name:'Load version documents'}).click();
     await page.getByText('Loaded 1 documents for the selected version, including older sources.').waitFor();
