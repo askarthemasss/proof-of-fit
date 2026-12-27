@@ -188,7 +188,7 @@ LEVEL = Info
                     try:
                         st,payload,_=client.request("SETUP","version","GET","/api/v1/version")
                         last=f"status={st}, version={payload.get('version') if isinstance(payload,dict) else None}"
-                        if st==200 and isinstance(payload,dict) and payload.get("version")==version:break
+                        if (st==200 and isinstance(payload,dict) and payload.get("version")==version) or st in (401,403):break
                     except (OSError,http.client.HTTPException) as e:last=type(e).__name__
                     if time.monotonic()>deadline:
                         tail=(work/"gitea.log").read_text(errors="replace")[-1000:]
@@ -200,6 +200,8 @@ LEVEL = Info
                     if admin:args.append("--admin")
                     p=subprocess.run(args,env=env,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=20)
                     if p.returncode:raise RuntimeError("fixture user creation failed")
+                st,reported,_=client.request("SETUP","authenticated_version","GET","/api/v1/version",basic=("pofowner",pw1))
+                if st!=200 or not isinstance(reported,dict) or reported.get("version")!=version:raise RuntimeError(f"authenticated version verification failed: {st}")
                 creds={}
                 for step,user,pw,scopes in [
                   ("owner_ro_token","pofowner",pw1,["read:issue","read:repository"]),

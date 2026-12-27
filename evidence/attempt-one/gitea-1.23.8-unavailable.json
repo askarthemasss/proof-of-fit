@@ -1,0 +1,7 @@
+{
+  "candidate": "gitea-1.23.8",
+  "result": "UNAVAILABLE",
+  "error_type": "RuntimeError",
+  "reason": "sandbox startup deadline exceeded: status=403, version=None; log: /api.go:770(v1.Routes.verifyAuthWithOptions)\n2026/12/27 19:11:31 ...eb/routing/logger.go:102:func1() [I] router: completed GET /api/v1/version for 127.0.0.1:53032, 403 Forbidden in 0.2ms @ v1/api.go:770(v1.Routes.verifyAuthWithOptions)\n2026/12/27 19:11:32 ...eb/routing/logger.go:102:func1() [I] router: completed GET /api/v1/version for 127.0.0.1:53038, 403 Forbidden in 0.3ms @ v1/api.go:770(v1.Routes.verifyAuthWithOptions)\n2026/12/27 19:11:32 ...eb/routing/logger.go:102:func1() [I] router: completed GET /api/v1/version for 127.0.0.1:53046, 403 Forbidden in 0.3ms @ v1/api.go:770(v1.Routes.verifyAuthWithOptions)\n2026/12/27 19:11:32 ...eb/routing/logger.go:102:func1() [I] router: completed GET /api/v1/version for 127.0.0.1:53058, 403 Forbidden in 3.8ms @ v1/api.go:770(v1.Routes.verifyAuthWithOptions)\n2026/12/27 19:11:32 ...eb/routing/logger.go:102:func1() [I] router: completed GET /api/v1/version for 127.0.0.1:53064, 403 Forbidden in 0.1ms @ v1/api.go:770(v1.Routes.verifyAuthWithOptions)\n",
+  "created_at": "2026-12-27T13:41:33.734183+00:00"
+}
