@@ -3,6 +3,7 @@
 Set PG_BIN_DIR to a local PostgreSQL installation's bin directory; otherwise use
 the optional pgserver test wheel. Password-protected loopback only; no production credentials.
 """
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import os
@@ -113,6 +114,26 @@ class WorkspacePostgresTests(unittest.TestCase):
             absent = self.client.get(f"/api/workspace/assessments/{uuid4()}",headers=header)
             denied = self.client.get(f"/api/workspace/assessments/{other['id']}",headers=header)
             self.assertEqual((denied.status_code,denied.json()),(absent.status_code,absent.json()))
+
+    def test_concurrent_alternating_tenant_requests(self):
+        # Concurrent real DB-backed requests must not bleed transaction scope.
+        # Compare only our unique test rows, other test methods also save fixtures.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [(principal,pool.submit(self.save,principal,f"Parallel {i}"))
+                       for i,principal in enumerate([self.a,self.b]*5)]
+            results = [(principal,future.result()) for principal,future in futures]
+        for principal,other in ((self.a,self.b),(self.b,self.a)):
+            headers = self.auth(principal)
+            own = {row["id"] for who,row in results if who==principal}
+            hidden = {row["id"] for who,row in results if who==other}
+            visible = {x["id"] for x in self.client.get("/api/workspace/assessments",headers=headers).json()}
+            self.assertEqual(len(own),5)
+            self.assertTrue(own <= visible)
+            self.assertFalse(hidden & visible)
+            for identifier in own:
+                self.assertEqual(self.client.get(f"/api/workspace/assessments/{identifier}",headers=headers).status_code,200)
+            for identifier in hidden:
+                self.assertEqual(self.client.get(f"/api/workspace/assessments/{identifier}",headers=headers).status_code,404)
 
     def test_model_input_cannot_forge_tenant_or_evidence(self):
         for extra in ({"tenant_id":str(self.b[0])},{"evidence":{"live_verification":True}}):

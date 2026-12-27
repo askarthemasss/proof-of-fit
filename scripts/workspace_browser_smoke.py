@@ -47,6 +47,8 @@ def main():
                 thread.join(20)
     finally:
         fixture.doClassCleanups()
+        if fixture.tearDown_exceptions:
+            raise RuntimeError("Disposable workspace cleanup failed")
 
 if __name__=="__main__":
     main()
