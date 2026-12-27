@@ -29,6 +29,12 @@ flowchart LR
   style C fill:#234f46,color:#fff
 ```
 
+### Actual local workspace preview
+
+![Authenticated Angular workspace showing disposable tenant A and simulated historical Gitea evidence, not a live provider](evidence/app-qa/workspace-desktop.png)
+
+See [local verification record](evidence/app-qa/workspace-verification.json) for 42 passing automated tests, exact archive/replay validation, actual Chromium responsive tenant isolation and independent QA. The screenshot contains only disposable fixture data.
+
 ### Current technology stack
 
 | Layer | Implemented technology and role |
@@ -129,7 +135,7 @@ PLAYWRIGHT_MODULE="$PWD/frontend/node_modules/playwright-core/index.js" \
 CHROMIUM_MODULE="$PWD/frontend/node_modules/@sparticuz/chromium/build/index.js" \
 python -B -m scripts.workspace_browser_smoke
 ```
-Alternatively use a locally installed Chromium via `CHROMIUM_EXECUTABLE` and set `PLAYWRIGHT_MODULE` to its Playwright entrypoint. The runner creates and destroys its own PostgreSQL fixture. Browser tests perform no model calls or external requests. The CI workflow declares this same browser step; hosted results can be inspected once the workflow executes.
+Alternatively use a locally installed Chromium via `CHROMIUM_EXECUTABLE` and set `PLAYWRIGHT_MODULE` to its Playwright entrypoint. The runner creates and destroys its own PostgreSQL fixture. Browser tests perform no model calls or external requests. The CI workflow declares this same browser step; hosted results can be inspected once the workflow executes. The packaged Linux headless Chromium flags include disabled browser sandboxing; use only for these disposable, network-intercepted local fixtures, not arbitrary websites or production browser use. The older archive smoke supports an installed sandboxed Chromium.
 
 ## Research history: Phase 0
 
