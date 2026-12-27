@@ -89,6 +89,20 @@ def build_save_server(save_callback, approved_id: UUID, approved_digest: str):
     return server
 
 async def execute_tool(server, name, args, expected, read_only, trace):
+    # The SDK task group wraps exceptions raised inside the connected session.
+    # Preserve cancellation/programming errors; normalize only protocol failures.
+    protocol_failures=(ProtocolError,McpError,TimeoutError,ValidationError)
+    try:
+        return await _execute_tool(server,name,args,expected,read_only,trace)
+    except protocol_failures:
+        raise ProtocolError("Tool execution could not be verified") from None
+    except ExceptionGroup as group:
+        _,other=group.split(protocol_failures)
+        if other is not None:
+            raise other
+        raise ProtocolError("Tool execution could not be verified") from None
+
+async def _execute_tool(server, name, args, expected, read_only, trace):
     # This is the SDK's real MCP protocol loop (initialize, list_tools, call_tool)
     # over its memory transport, not a direct invocation of a Python function.
     async with create_connected_server_and_client_session(

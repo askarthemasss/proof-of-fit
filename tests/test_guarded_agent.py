@@ -32,6 +32,23 @@ class MCPContractTests(unittest.TestCase):
                 self.assertEqual(len(calls),expected_count)
                 self.assertEqual([t.outcome for t in traces],["error"]*expected_count)
 
+    def test_discovered_wrong_authority_denied_without_dispatch(self):
+        import anyio
+        from mcp.server.fastmcp import FastMCP
+        from mcp.types import ToolAnnotations
+        from app.guarded_mcp import execute_tool, CitationList, ProtocolError
+        server=FastMCP("test-wrong-authority")
+        calls=[]
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False))
+        async def search_corpus() -> dict[str,str]:
+            calls.append("unexpected")
+            return {"invalid":"result"}
+        traces=[]
+        with self.assertRaises(ProtocolError):
+            anyio.run(execute_tool,server,"search_corpus",{},CitationList,True,traces)
+        self.assertEqual(calls,[])
+        self.assertEqual(traces,[])
+
 @unittest.skipUnless(HAS_MCP and pg.test_bin() and importlib.util.find_spec("psycopg"),
                      "Install workspace dependencies and PostgreSQL test binaries")
 class AgentPostgresTests(unittest.TestCase):
@@ -112,6 +129,14 @@ class AgentPostgresTests(unittest.TestCase):
         self.assertEqual(self.note_count(self.a,run["id"]),1)
         self.assertEqual(self.note_count(self.second,run["id"]),0)
         self.assertEqual(self.note_count(self.b,run["id"]),0)
+        # A plain runtime connection with no authenticated transaction scope
+        # must not reveal either durable run or note records.
+        import psycopg
+        with psycopg.connect(self.dsn) as conn,conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM proof_fit.agent_run WHERE id=%s",(run["id"],))
+            self.assertEqual(cur.fetchone()[0],0)
+            cur.execute("SELECT count(*) FROM proof_fit.agent_note WHERE run_id=%s",(run["id"],))
+            self.assertEqual(cur.fetchone()[0],0)
 
     def test_expired_approval_and_rejected_scope(self):
         version=str(uuid4())
