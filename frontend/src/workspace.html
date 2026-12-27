@@ -30,9 +30,47 @@
         }
       </section>
     </div>
+    <section class="panel corpus">
+      <p class="eyebrow">03 / VERSIONED SOURCE CORPUS</p><h2>Ingest and find cited text</h2>
+      <p>Plain text only. Source URLs are attribution, not fetched content. Search uses lexical matching, not semantic embeddings or AI answers. Treat source text as untrusted evidence.</p>
+      <div class="grid">
+        <div>
+          <label for="doc-title">Document title</label>
+          <input id="doc-title" maxlength="120" [value]="documentTitle()" (input)="documentTitle.set($any($event.target).value)">
+          <label for="doc-url">HTTPS citation URL</label>
+          <input id="doc-url" type="url" maxlength="2048" placeholder="https://example.invalid/docs" [value]="sourceUrl()" (input)="sourceUrl.set($any($event.target).value)">
+          <label for="doc-version">Source version</label>
+          <input id="doc-version" maxlength="80" [value]="sourceVersion()" (input)="sourceVersion.set($any($event.target).value)">
+          <label for="doc-text">Source plain text (no secrets or personal data)</label>
+          <textarea id="doc-text" rows="5" maxlength="65536" [value]="sourceText()" (input)="sourceText.set($any($event.target).value)"></textarea>
+          <button class="primary" [disabled]="busy()||!documentTitle().trim()||!sourceUrl().trim()||!sourceVersion().trim()||!sourceText().trim()" (click)="ingest()">Index source</button>
+        </div>
+        <div>
+          <label for="search-query">Lexical query (uses the selected source version)</label>
+          <input id="search-query" maxlength="250" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)">
+          <button class="primary" [disabled]="busy()||!searchQuery().trim()||!sourceVersion().trim()" (click)="search()">Search corpus</button>
+          <h3>Recent indexed documents</h3>
+          @if(!documents().length){<p>No documents indexed for this tenant.</p>}
+          @for(doc of documents();track doc.id){<div class="doc-entry"><strong>{{doc.title}}</strong><small>{{doc.source_version}} · {{doc.chunk_count}} chunks</small><small class="hash">{{doc.content_sha256}}</small></div>}
+        </div>
+      </div>
+      @if(searched()){
+        <h3>Last lexical results</h3>
+        @if(!hits().length){<p>No matching source chunks.</p>}
+        @for(hit of hits();track hit.document_id+':'+hit.ordinal){
+          <article class="retrieval-hit"><strong>{{hit.title}} · {{hit.source_version}}</strong>
+            <p class="source-excerpt">{{hit.text}}</p>
+            <small>Source characters {{hit.start_offset}}–{{hit.end_offset}} · Chunk {{hit.ordinal}}</small>
+            <small class="hash">Chunk SHA-256: {{hit.chunk_sha256}}</small>
+            <small class="hash">Document SHA-256: {{hit.document_sha256}}</small>
+            <span class="hash">{{hit.source_url}}</span>
+          </article>
+        }
+      }
+    </section>
     @if (selected(); as item) {
       <section class="panel evidence">
-        <p class="eyebrow">03 / PINNED EVIDENCE</p><h2>{{item.label}}</h2>
+        <p class="eyebrow">04 / PINNED EVIDENCE</p><h2>{{item.label}}</h2>
         <p class="badge">{{item.evidence.simulation?'Simulated drift against historical receipt':'Original actual historical execution'}} · Not live verification</p>
         <div class="row-list">
         @for(row of item.evidence.rows; track row.requirement_id){

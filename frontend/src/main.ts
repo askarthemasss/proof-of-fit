@@ -7,6 +7,8 @@ type Scenario = { id:string; base:Version; description:string };
 type AssessmentSummary = { id:string; label:string; version:Version; scenario_id:string|null; created_at:string };
 type Row = { requirement_id:string; requirement:string; observed_status:string; simulated_status:string; stale:boolean; reason:string; receipt_sha256:string; citations:{id:string;url:string}[] };
 type Assessment = AssessmentSummary & { evidence:{candidate:string; simulation:boolean; live_verification:false; rows:Row[]} };
+type DocumentSummary = {id:string;title:string;source_url:string;source_version:string;content_sha256:string;chunk_count:number;created_at:string};
+type SearchHit = {document_id:string;title:string;source_url:string;source_version:string;document_sha256:string;chunk_sha256:string;ordinal:number;start_offset:number;end_offset:number;text:string;rank:number};
 
 class ApiError extends Error {
   constructor(readonly status:number) { super('Request could not be confirmed'); }
@@ -23,6 +25,14 @@ export class Workspace {
   readonly principal = signal<Principal|null>(null);
   readonly assessments = signal<AssessmentSummary[]>([]);
   readonly selected = signal<Assessment|null>(null);
+  readonly documents = signal<DocumentSummary[]>([]);
+  readonly documentTitle = signal('');
+  readonly sourceUrl = signal('');
+  readonly sourceVersion = signal('');
+  readonly sourceText = signal('');
+  readonly searchQuery = signal('');
+  readonly hits = signal<SearchHit[]>([]);
+  readonly searched = signal(false);
   readonly scenarios = signal<Scenario[]>([]);
   readonly version = signal<Version>('1.23.8');
   readonly scenario = signal('');
@@ -51,6 +61,7 @@ export class Workspace {
     try {
       const principal = await this.request<Principal>('me',offered);
       const entries = await this.request<AssessmentSummary[]>('assessments',offered);
+      const docs = await this.request<DocumentSummary[]>('documents',offered);
       const fixtureResponse = await fetch('/api/scenarios',{cache:'no-store',credentials:'omit',redirect:'error'});
       if (!fixtureResponse.ok) throw new ApiError(fixtureResponse.status);
       const scenarios = await fixtureResponse.json() as Scenario[];
@@ -58,6 +69,7 @@ export class Workspace {
       this.token = offered;
       this.principal.set(principal);
       this.assessments.set(entries);
+      this.documents.set(docs);
       this.scenarios.set(scenarios);
       this.status.set('Workspace opened.');
     } catch (error) {
@@ -72,6 +84,14 @@ export class Workspace {
     this.principal.set(null);
     this.assessments.set([]);
     this.selected.set(null);
+    this.documents.set([]);
+    this.documentTitle.set('');
+    this.sourceUrl.set('');
+    this.sourceVersion.set('');
+    this.sourceText.set('');
+    this.searchQuery.set('');
+    this.hits.set([]);
+    this.searched.set(false);
     this.scenarios.set([]);
     this.label.set('');
     this.scenario.set('');
@@ -125,6 +145,50 @@ export class Workspace {
       this.label.set('');
       this.status.set('Saved historical assessment; no live verification was performed.');
     } catch(error) {if(g===this.generation)this.failure(error,true);}
+    finally {if(g===this.generation)this.busy.set(false);}
+  }
+
+  async ingest():Promise<void> {
+    if(!this.token||this.busy()||!this.documentTitle().trim()||!this.sourceUrl().trim()||
+       !this.sourceVersion().trim()||!this.sourceText().trim())return;
+    const g=this.generation;
+    this.busy.set(true);
+    try {
+      const entry=await this.request<DocumentSummary>('documents',this.token,{
+        title:this.documentTitle().trim(),
+        source_url:this.sourceUrl().trim(),
+        source_version:this.sourceVersion().trim(),
+        text:this.sourceText()
+      });
+      if(g!==this.generation)return;
+      this.documents.update(items=>[entry,...items].slice(0,100));
+      this.sourceText.set('');
+      this.documentTitle.set('');
+      this.status.set('Source text indexed locally; citation metadata was not fetched.');
+    } catch(error){
+      if(g===this.generation){
+        if(error instanceof ApiError && [413,415,422].includes(error.status))
+          this.status.set('Invalid source or oversized input. Use plain text up to 65,536 UTF-8 bytes and an HTTPS citation without query or credentials.');
+        else this.failure(error,true);
+      }
+    } finally {if(g===this.generation)this.busy.set(false);}
+  }
+
+  async search():Promise<void> {
+    if(!this.token||this.busy()||!this.searchQuery().trim()||!this.sourceVersion().trim())return;
+    const g=this.generation;
+    this.busy.set(true);
+    this.hits.set([]);
+    this.searched.set(false);
+    try {
+      const hits=await this.request<SearchHit[]>('search',this.token,{
+        query:this.searchQuery().trim(),source_version:this.sourceVersion().trim(),limit:5
+      });
+      if(g!==this.generation)return;
+      this.hits.set(hits);
+      this.searched.set(true);
+      this.status.set(hits.length?'Lexical results from your versioned corpus.':'No matching source chunks in this version.');
+    } catch(error){if(g===this.generation)this.failure(error);}
     finally {if(g===this.generation)this.busy.set(false);}
   }
 
