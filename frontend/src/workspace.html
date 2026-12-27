@@ -49,7 +49,7 @@
           <label for="search-query">Lexical query (uses the selected source version)</label>
           <input id="search-query" maxlength="250" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)">
           <button class="primary" [disabled]="busy()||!searchQuery().trim()||!sourceVersion().trim()" (click)="search()">Search corpus</button>
-          <h3>Recent indexed documents</h3>
+          <div class="section-title"><h3>Recent indexed documents</h3><button class="secondary" [disabled]="busy()" (click)="refreshDocuments()">Refresh documents</button></div>
           @if(!documents().length){<p>No documents indexed for this tenant.</p>}
           @for(doc of documents();track doc.id){<div class="doc-entry"><strong>{{doc.title}}</strong><small>{{doc.source_version}} · {{doc.chunk_count}} chunks</small><small class="hash">{{doc.content_sha256}}</small></div>}
         </div>

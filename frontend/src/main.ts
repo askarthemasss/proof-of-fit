@@ -169,9 +169,24 @@ export class Workspace {
       if(g===this.generation){
         if(error instanceof ApiError && [413,415,422].includes(error.status))
           this.status.set('Invalid source or oversized input. Use plain text up to 65,536 UTF-8 bytes and an HTTPS citation without query or credentials.');
-        else this.failure(error,true);
+        else if(error instanceof ApiError && error.status===401)this.failure(error);
+        else this.status.set('Indexing was not confirmed. Refresh recent documents before deciding whether to retry.');
       }
     } finally {if(g===this.generation)this.busy.set(false);}
+  }
+
+  async refreshDocuments():Promise<void> {
+    if(!this.token||this.busy())return;
+    const g=this.generation;
+    this.busy.set(true);
+    try {
+      const docs=await this.request<DocumentSummary[]>('documents',this.token);
+      if(g===this.generation){
+        this.documents.set(docs);
+        this.status.set('Recent documents refreshed. Check for your source before retrying.');
+      }
+    } catch(error){if(g===this.generation)this.failure(error);}
+    finally {if(g===this.generation)this.busy.set(false);}
   }
 
   async search():Promise<void> {
