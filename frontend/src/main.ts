@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { GuardedAgent } from './guarded-agent';
 
 type Version = '1.23.8' | '1.24.6';
 type Principal = { tenant_name:string; display_name:string; tenant_id:string; member_id:string };
@@ -17,10 +18,13 @@ class ApiError extends Error {
 @Component({
   selector:'proof-workspace',
   standalone:true,
+  imports:[GuardedAgent],
   templateUrl:'./workspace.html'
 })
 export class Workspace {
   private token = '';
+  agentCredential():string {return this.token;}
+  readonly expireAgentSession=()=>{this.logout();this.status.set('Access expired or was revoked. Sign in again.');};
   private generation = 0;
   readonly principal = signal<Principal|null>(null);
   readonly assessments = signal<AssessmentSummary[]>([]);

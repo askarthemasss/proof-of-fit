@@ -1,0 +1,53 @@
+<section class="panel corpus">
+  <p class="eyebrow">AGENT WORKBENCH / GUARDED MCP</p>
+  <h2>Plan, inspect and approve a local evidence note</h2>
+  <p>Scripted planner with actual MCP client/server calls over local memory transport. No language model, external tool or paid inference. Notes contain citation identities, not raw source excerpts.</p>
+  <div class="grid">
+    <div>
+      <label for="agent-version">Source version to search</label>
+      <input id="agent-version" maxlength="80" [disabled]="!!pendingDraft()||busy()" [value]="version()" (input)="version.set($any($event.target).value)">
+      <label for="agent-query">Evidence query (avoid personal or secret information)</label>
+      <input id="agent-query" maxlength="250" [disabled]="!!pendingDraft()||busy()" [value]="query()" (input)="query.set($any($event.target).value)">
+      <button id="agent-plan" class="primary" [disabled]="busy()||(!pendingDraft()&&(!query().trim()||!version().trim()))" (click)="planRun()">{{pendingDraft()?'Retry this same run':'Plan evidence note'}}</button>
+    </div>
+    <div>
+      <div class="section-title"><h3>Recent agent runs</h3><button id="agent-refresh" class="secondary" [disabled]="busy()" (click)="refresh()">Refresh agent runs</button></div>
+      @if(!runs().length){<p>No agent runs recorded for this member.</p>}
+      @for(run of runs();track run.id){
+        <button class="entry" [disabled]="busy()" (click)="selected.set(run)"><span><strong>{{run.source_version}} · {{run.state}}</strong><small class="hash">{{run.id}}</small></span></button>
+      }
+    </div>
+  </div>
+  <p id="agent-status" role="status" class="notice" aria-live="polite">{{busy()?'Working…':status()}}</p>
+  @if(selected();as run){
+    <article id="agent-detail" class="retrieval-hit">
+      <h3>Run state: <span id="agent-state">{{run.state}}</span></h3>
+      <ol>@for(step of run.plan;track step){<li>{{step}}</li>}</ol>
+      @if(run.citations.length){<h3>Exact citations proposed for the local note</h3>}
+      @for(c of run.citations;track c.document_id+':'+c.ordinal){
+        <div class="doc-entry">
+          <strong>{{c.title}} · {{c.source_version}}</strong>
+          <small>{{c.start_offset}}–{{c.end_offset}} characters · Chunk {{c.ordinal}}</small>
+          <small class="hash">{{c.source_url}}</small>
+          <small class="hash">Chunk SHA-256: {{c.chunk_sha256}}</small>
+          <small class="hash">Document SHA-256: {{c.document_sha256}}</small>
+        </div>
+      }
+      @if(run.state==='awaiting_approval'){
+        <p>Saving is a local database write. Only approve the displayed effect. Approval expires at {{run.approval_expires_at}}.</p>
+        <p class="hash">Effect SHA-256: {{run.effect_sha256}}</p>
+        <button id="agent-approve" class="primary" [disabled]="busy()" (click)="approve(run)">Approve exact local note</button>
+      }
+      @if(run.state==='saved'){<p id="agent-saved" class="badge">Approved note saved</p>}
+      <h3>Measured MCP tool receipts</h3>
+      @for(t of run.trace;track t.tool+':'+t.attempt){
+        <div class="doc-entry">
+          <strong>{{t.tool}} · {{t.outcome}} · {{t.latency_ms}} ms · attempt {{t.attempt}}</strong>
+          <small class="hash">Arguments SHA-256: {{t.argument_sha256}}</small>
+          <small class="hash">Tool schema SHA-256: {{t.schema_sha256}}</small>
+          @if(t.result_sha256){<small class="hash">Result SHA-256: {{t.result_sha256}}</small>}
+        </div>
+      }
+    </article>
+  }
+</section>
