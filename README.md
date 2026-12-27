@@ -33,7 +33,7 @@ flowchart LR
   style C fill:#234f46,color:#fff
 ```
 
-### Actual local workspace preview
+### P1 initial local workspace preview
 
 ![Authenticated Angular workspace showing disposable tenant A and simulated historical Gitea evidence, not a live provider](evidence/app-qa/workspace-desktop.png)
 
@@ -136,6 +136,10 @@ In the authenticated workspace, enter a document title, HTTPS citation URL, sour
 POST this body to `/api/workspace/documents`, then POST `{"query":"page limit","source_version":"v1","limit":5}` to `/api/workspace/search` with the same workspace bearer credential. Results contain document and chunk SHA-256, exact zero-based Unicode character offsets (end exclusive), chunk ordinal, source version, supplied citation URL and excerpt. The service never fetches citation URLs, local files, or executes source instructions. A supplied citation is attribution metadata, not verified source ownership or content from that URL.
 
 Text is limited to 65,536 UTF-8 bytes, JSON request bodies stream-limited to 420,000 bytes for ingestion / 4,096 bytes for search, with plain HTTPS citation URLs (no userinfo, queries or fragments). Validation rejects NUL and invalid metadata without echoing source text. Exact source slices are partitioned into at most 1,000 code points with 100-code-point overlap, preserving offsets and hashing source and chunks. PostgreSQL `plainto_tsquery('simple', ...)` + stored tsvector + GIN indexes + `ts_rank_cd` gives lexical ranked **chunks**, not semantic relevance, stemming, embeddings, reranking, or generated answers. Tenant and version boundaries, foreign keys and forced RLS enforce separate scoped documents/chunks; input cannot select tenant IDs. Angular renders source content as inert text. The local database holds submitted plaintext, so use synthetic or otherwise allowed non-sensitive source text only; PII handling/redaction, deletion/retention workflows and storage quotas are not implemented. Re-ingesting creates another document (no deduplication). If indexing returns an uncertain transport result, explicitly refresh the recent indexed-document list before deciding whether to retry. A missing recent-list entry does not prove the write failed. Do not use real credentials, confidential documents or production deployment.
+
+![Actual P2 tenant workspace showing lexical source corpus, exact cited chunk and explicitly recovered uncertain test write](evidence/app-qa/lexical-workspace-desktop.png)
+
+[Local P2 verification record](evidence/app-qa/lexical-verification.json) documents the 46-test suite, actual Angular/Chromium flow and controlled committed-response-loss recovery. The screenshot uses synthetic test content only.
 
 ### Frozen lexical evaluation
 
