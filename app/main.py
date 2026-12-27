@@ -1,18 +1,28 @@
 """Local-only, read-only product slice. For production add real auth and tenant boundaries."""
 from contextlib import asynccontextmanager
 from pathlib import Path
+from os import environ
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 from .catalog import Catalog, Matrix, Receipt, Scenario, Version
+from .workspace_api import router as workspace_router
 
 STATIC = Path(__file__).parent / "static"
+FRONTEND = STATIC.parent.parent / "frontend" / "dist" / "workspace" / "browser"
 
 @asynccontextmanager
 async def lifespan(app):
     app.state.catalog = Catalog()
+    app.state.workspace = None
+    dsn = environ.get("PROOF_FIT_DATABASE_URL")
+    if dsn:
+        from .workspace_store import WorkspaceStore
+        store = WorkspaceStore(dsn)
+        store.validate_role()
+        app.state.workspace = store
     yield
 
 app = FastAPI(title="Proof-of-Fit archive viewer", version="0.1.0", lifespan=lifespan,
@@ -34,16 +44,28 @@ async def local_security(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
+app.include_router(workspace_router)
+
 app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
 
 @app.get("/", include_in_schema=False)
 def index():
     return FileResponse(STATIC / "index.html")
 
+@app.get("/workspace", include_in_schema=False)
+def workspace():
+    if not (FRONTEND / "index.html").is_file():
+        raise HTTPException(503, "Angular workspace not built")
+    return FileResponse(FRONTEND / "index.html")
+
+if FRONTEND.is_dir():
+    app.mount("/workspace-assets", StaticFiles(directory=FRONTEND), name="workspace-assets")
+
 @app.get("/healthz")
 def health(request: Request):
     return {"status":"ok", "validated_archives":len(request.app.state.catalog.reports),
-            "mode":"read_only_local_archive", "live_provider":False}
+            "mode":"local_workspace" if request.app.state.workspace else "read_only_local_archive",
+            "workspace_enabled":request.app.state.workspace is not None, "live_provider":False}
 
 @app.get("/api/scenarios", response_model=list[Scenario])
 def scenarios(request: Request):
