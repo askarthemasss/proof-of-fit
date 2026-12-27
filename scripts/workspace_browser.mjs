@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 
 const modulePath = process.env.PLAYWRIGHT_MODULE;
-const { chromium } = modulePath
-  ? await import(pathToFileURL(modulePath))
-  : await import('playwright-core');
+const { chromium } = require(modulePath || 'playwright-core');
 const chromiumPackage = process.env.CHROMIUM_MODULE;
-const runtime = chromiumPackage ? (await import(pathToFileURL(chromiumPackage))).default : null;
+const loadedRuntime = chromiumPackage ? require(chromiumPackage) : null;
+const runtime = loadedRuntime?.default ?? loadedRuntime;
 const executablePath = runtime ? await runtime.executablePath() : process.env.CHROMIUM_EXECUTABLE;
 const browser = await chromium.launch({ executablePath, ...(runtime ? {args:runtime.args} : {chromiumSandbox:true}) });
 const base = process.env.WORKSPACE_TEST_URL;
