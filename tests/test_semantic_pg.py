@@ -19,8 +19,8 @@ class SemanticPGTests(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fixture=type("IsolatedSemanticFixture",(pg.WorkspacePostgresTests,),{})
-        cls.fixture.setUpClass()
         cls.addClassCleanup(cls.fixture.doClassCleanups)
+        cls.fixture.setUpClass()
         cls.client=cls.fixture.client
         cls.a,cls.b=cls.fixture.a,cls.fixture.b
 
@@ -57,6 +57,30 @@ class SemanticPGTests(TestCase):
             with WorkspaceStore(self.fixture.dsn).scoped(self.b[2]) as (cursor,_):
                 cursor.execute("INSERT INTO proof_fit.source_embedding VALUES (%s,%s,0,%s,%s)",
                                (self.a[0],doc["id"],MODEL_ID,[0.1]*384))
+
+    def test_overlimit_version_rejects_before_model_execution(self):
+        # Stored fixture only; sentinel never runs inference. This is a bound test, not quality evidence.
+        from app.workspace_store import WorkspaceStore
+        from unittest.mock import Mock
+        version="overlimit-v1"
+        docs=[uuid4() for _ in range(513)]
+        with WorkspaceStore(self.fixture.dsn).scoped(self.a[2]) as (cursor,principal):
+            cursor.executemany("""INSERT INTO proof_fit.source_document
+                (id,tenant_id,created_by,title,source_url,source_version,content_sha256,chunk_count)
+                VALUES (%s,%s,%s,'Bound fixture','https://example.invalid/fixture',%s,%s,1)""",
+                [(d,principal["tenant_id"],principal["member_id"],version,digest("bound")) for d in docs])
+            cursor.executemany("""INSERT INTO proof_fit.source_chunk
+                (tenant_id,document_id,ordinal,start_offset,end_offset,text,content_sha256)
+                VALUES (%s,%s,0,0,5,'bound',%s)""",
+                [(principal["tenant_id"],d,digest("bound")) for d in docs])
+        sentinel=Mock()
+        with patch.object(app.state,"models",sentinel):
+            result=self.search("bound",version,"hybrid")
+            self.assertEqual(result.status_code,409)
+            self.assertIn("512 chunks",result.json()["detail"])
+            sentinel.embed.assert_not_called()
+            sentinel.rerank.assert_not_called()
+            self.assertEqual(self.search("bound",version,"hybrid",self.b).json(),[])
 
     @skipUnless(os.environ.get("PROOF_FIT_MODEL_DIR"),"Explicit opt-in real ONNX model files required")
     def test_real_golden_and_citation_retrieval(self):
