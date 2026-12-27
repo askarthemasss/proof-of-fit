@@ -273,6 +273,38 @@ Durably recorded tool attempts include actual measured latency, outcome and SHA-
 
 See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. No generated answer, LLM-as-judge or public hosting is claimed.
 
+## Deployment and operational posture
+
+The [Docker and Compose runtime](deploy/HOSTING.md) is the verified way to run
+this web application locally: Angular assets and FastAPI in one non-root
+application container, PostgreSQL on a private network, separately scoped
+migration/admin credentials and a loopback-only application port.
+
+The [Vercel hosting runbook](deploy/VERCEL.md) provides a staged configuration
+for an owner-protected, free-tier hosted workspace. It is **not a deployed URL**.
+The intended first hosted profile is lexical retrieval only; local ONNX semantic
+and reranking remain optional. No external provider or public registration is
+enabled. A dedicated PostgreSQL project, owner account authorization, verified
+TLS, exact HTTPS origin, separate least-privilege credentials and live smoke
+tests are required before publishing a link.
+
+~~~mermaid
+flowchart TD
+    B[Owner browser] --> |Vercel Authentication, exact HTTPS| G[Protected Vercel ingress]
+    G --> |Same-origin Angular + API| F[FastAPI hosted policy]
+    F --> |Scoped runtime role, verified TLS| P[(Dedicated PostgreSQL with forced RLS)]
+    O[Offline migration and token operator] --> |Separate admin credential| P
+    F --> |Approved note + actual metrics| P
+    C[Optional Cloudflare redirect] -. Only after verified deployment .-> G
+    style P fill:#305580,color:#fff
+    style F fill:#234f46,color:#fff
+~~~
+
+The three GitHub Actions (Proof-of-Fit CI, container smoke, semantic model
+verification) exercise the local runtime and are not deployment workflows.
+A provider deployment is a separate release gate; no live status is inferred
+from CI or archived evidence.
+
 ### Test the project
 
 ```sh
