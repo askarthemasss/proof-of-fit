@@ -6,9 +6,9 @@ from .observability import Operation
 LIMITS_PER_MINUTE=MappingProxyType({
     Operation.CORPUS_INGEST:12,
     Operation.CORPUS_SEARCH:60,
+    Operation.DOCUMENT_EMBED:4,
     Operation.AGENT_RUN:20,
     Operation.AGENT_APPROVE:30,
-    Operation.AGENT_EXECUTE:30,
 })
 
 def verify_rate_table(cursor):

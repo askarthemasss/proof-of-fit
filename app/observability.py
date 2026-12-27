@@ -17,9 +17,11 @@ log = logging.getLogger(__name__)
 class Operation(str, Enum):
     CORPUS_INGEST = "corpus_ingest"
     CORPUS_SEARCH = "corpus_search"
+    DOCUMENT_EMBED = "document_embed"
+    EMBEDDING_BATCH = "embedding_batch"
+    RERANK_BATCH = "rerank_batch"
     AGENT_RUN = "agent_run"
     AGENT_APPROVE = "agent_approve"
-    AGENT_EXECUTE = "agent_execute"
     STRUCTURED_ATTEMPT = "structured_attempt"
 
 VersionId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,95}$")]

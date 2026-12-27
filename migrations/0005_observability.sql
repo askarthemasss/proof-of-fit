@@ -4,7 +4,7 @@ CREATE TABLE proof_fit.trace_event (
     id uuid PRIMARY KEY,
     tenant_id uuid NOT NULL,
     member_id uuid NOT NULL,
-    operation text NOT NULL CHECK (operation IN ('corpus_ingest','corpus_search','agent_run','agent_approve','agent_execute','structured_attempt')),
+    operation text NOT NULL CHECK (operation IN ('corpus_ingest','corpus_search','document_embed','agent_run','agent_approve','structured_attempt','embedding_batch','rerank_batch')),
     model_version text CHECK (model_version ~ '^[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,95}$'),
     prompt_version text CHECK (prompt_version ~ '^[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,95}$'),
     status text NOT NULL CHECK (status IN ('ok','rejected','error')),
@@ -35,7 +35,7 @@ GRANT SELECT,INSERT ON proof_fit.trace_event TO proof_fit_app;
 CREATE TABLE proof_fit.rate_limit (
     tenant_id uuid NOT NULL,
     member_id uuid NOT NULL,
-    operation text NOT NULL CHECK (operation IN ('corpus_ingest','corpus_search','agent_run','agent_approve','agent_execute')),
+    operation text NOT NULL CHECK (operation IN ('corpus_ingest','corpus_search','document_embed','agent_run','agent_approve')),
     bucket_start timestamptz NOT NULL,
     hits integer NOT NULL CHECK (hits BETWEEN 1 AND 60),
     PRIMARY KEY (tenant_id,member_id,operation),

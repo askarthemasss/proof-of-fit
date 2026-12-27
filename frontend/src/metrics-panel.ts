@@ -23,7 +23,7 @@ export class MetricsPanel {
   readonly refresh=output<void>();
   operationName(name:string):string {
     const names:Record<string,string>={corpus_ingest:'Corpus ingestion',corpus_search:'Corpus search',
-      agent_run:'Agent run',agent_approve:'Agent approval',agent_execute:'Agent execution',structured_attempt:'Structured model attempt'};
+      document_embed:'Document embedding',embedding_batch:'Local embedding model batch',rerank_batch:'Local cross-encoder batch',agent_run:'Agent run',agent_approve:'Agent approval and effect',structured_attempt:'Structured model attempt'};
     return names[name]??'Other operation';
   }
 }

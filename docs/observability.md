@@ -47,14 +47,18 @@ flowchart LR
   from unmeasured usage; neither proves hosting or hardware is free. The UI
   reports measurement coverage beside totals. Local corpus request-level traces
   have no token/cost estimate; model-helper scripted tests are not LLM usage.
+  The request-local collector is bounded at 64 actual model batch events;
+  integrated embedding/reranker instrumentation records measured tokenizer
+  input counts, model IDs, and local provider-charge-zero only when the
+  real local batch runs. No generative output token count is inferred.
 
 ## Admission policy
 
 One PostgreSQL counter row exists per member and expensive operation. Atomic
 UPSERT reserves admission at the database-clock minute, so independent app
 processes cannot use separate budgets. Current limits: 12 corpus ingestion,
-60 corpus search, 20 agent run, 30 agent approval and 30 agent execution per
-minute (the latter apply when wired to the agent routes). Valid bearer requests
+60 corpus search, 4 manual document embedding, 20 agent run and 30 agent approval/effect per
+minute. Embedding and agent routes apply once their peer milestones merge. Valid bearer requests
 count even if body validation subsequently rejects them; unknown credentials
 cannot allocate another member's row. Exhaustion returns HTTP 429 with a
 conservative Retry-After of 60 seconds; DB admission failure returns 503 without
