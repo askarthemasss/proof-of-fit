@@ -12,10 +12,11 @@ const browser = await chromium.launch({ executablePath, ...(runtime ? {args:runt
 const base = process.env.WORKSPACE_TEST_URL;
 const tokens = [process.env.WORKSPACE_TEST_TOKEN_A, process.env.WORKSPACE_TEST_TOKEN_B];
 const errors = [], outbound = [];
+let deliberateLostResponse=false;
 try {
   const page = await browser.newPage({ viewport: {width:1280,height:900} });
   page.on('pageerror', error=>errors.push(String(error)));
-  page.on('console', msg=>{if(msg.type()==='error'&&!msg.text().includes('401'))errors.push(msg.text());});
+  page.on('console', msg=>{if(msg.type()==='error'&&!msg.text().includes('401')&&!(deliberateLostResponse && msg.text().includes('net::ERR_FAILED')))errors.push(msg.text());});
   await page.route('**/*', async route=>{
     if(new URL(route.request().url()).origin!==base) {outbound.push(route.request().url());return route.abort();}
     return route.continue();
@@ -50,6 +51,25 @@ try {
   assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source.*<script>alert\(1\)<\/script>/);
   assert.match(await page.locator('.retrieval-hit').innerText(),/https:\/\/docs\.example\.invalid\/fixture/);
   assert.equal(await page.locator('.retrieval-hit script').count(),0);
+  // Actual database commit followed by a deliberately lost client response.
+  // Reconciliation is explicit; the client must not automatically retry.
+  await page.getByLabel('Document title').fill('Recovered uncertain source');
+  await page.getByLabel('Source plain text (no secrets or personal data)').fill('recovery fixture unique receipt');
+  await page.route(base+'/api/workspace/documents',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const response=await route.fetch();
+    assert.equal(response.status(),201);
+    deliberateLostResponse=true;
+    await route.abort('failed');
+  },{times:1});
+  await page.getByRole('button',{name:'Index source'}).click();
+  await page.getByText('Indexing was not confirmed. Refresh recent documents before deciding whether to retry.').waitFor();
+  await page.getByRole('button',{name:'Refresh documents'}).click();
+  await page.getByText('Recent documents refreshed. Check for your source before retrying.').waitFor();
+  assert.equal(await page.getByText('Recovered uncertain source',{exact:true}).count(),1);
+  const recovered=await page.request.get(base+'/api/workspace/documents',{headers:{Authorization:'Bearer '+tokens[0]}});
+  assert.equal(recovered.status(),200);
+  assert.equal((await recovered.json()).filter(x=>x.title==='Recovered uncertain source').length,1);
   let results = await page.request.get(base+'/api/workspace/assessments',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(results.status(),200);
   const row = (await results.json()).find(r=>r.label==='Tenant A browser proof');
@@ -82,5 +102,5 @@ try {
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, zero JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, zero unexpected JS errors/outbound requests.');
 } finally { await browser.close(); }
