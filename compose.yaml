@@ -1,0 +1,74 @@
+# Local-only deployment. No external data, provider credentials, or public ports.
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: proof_fit
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    secrets:
+      - db_admin_password
+      - db_runtime_password
+    volumes:
+      - workspace_db:/var/lib/postgresql/data
+      - ./migrations:/migrations:ro
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/01-proof-fit.sh:ro
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "proof_fit"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    image: proof-of-fit-local:workspace
+    entrypoint: ["/bin/sh", "-ec", "export PROOF_FIT_DATABASE_URL=\"$(cat /run/secrets/runtime_dsn)\"; exec uvicorn app.main:app --host 0.0.0.0 --port 8765 --no-proxy-headers --no-access-log"]
+    command: []
+    secrets:
+      - runtime_dsn
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [isolated]
+    ports:
+      - "127.0.0.1:${PROOF_FIT_LOCAL_PORT:-8765}:8765"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Only an explicit operator invocation receives the administrative DSN.
+  admin:
+    profiles: [tools]
+    image: proof-of-fit-local:workspace
+    entrypoint: ["/bin/sh", "-ec", "export PROOF_FIT_ADMIN_DATABASE_URL=\"$(cat /run/secrets/admin_dsn)\"; exec python -m app.workspace_admin \"$@\"", "--"]
+    command: ["--help"]
+    secrets:
+      - admin_dsn
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [isolated]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  workspace_db:
+
+networks:
+  isolated:
+    internal: true
+
+secrets:
+  db_admin_password:
+    file: .docker-secrets/db_admin_password
+  db_runtime_password:
+    file: .docker-secrets/db_runtime_password
+  runtime_dsn:
+    file: .docker-secrets/runtime_dsn
+  admin_dsn:
+    file: .docker-secrets/admin_dsn
