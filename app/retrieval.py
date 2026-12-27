@@ -1,7 +1,7 @@
 """Bounded plain text ingestion and lexical retrieval; no fetching/model execution."""
 from dataclasses import dataclass
 import hashlib
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 from datetime import datetime
@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
 MAX_TEXT_BYTES = 65536
 MAX_BODY_BYTES = 420000
+MAX_VERSION_CHUNKS = 512
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -84,11 +85,17 @@ class SearchHit(Strict):
     end_offset: int
     text: str
     rank: float
+    retrieval_mode: Literal["lexical","semantic","hybrid"] = "lexical"
+    semantic_score: float | None = None
+    fusion_score: float | None = None
+    embedding_model: str | None = None
+    rerank_model: str | None = None
 
 class SearchRequest(Strict):
     query: Annotated[str,StringConstraints(strip_whitespace=True,min_length=1,max_length=250)]
     source_version: SourceVersion
     limit: int=5
+    mode: Literal["lexical","semantic","hybrid"] = "lexical"
 
     @field_validator("query","source_version")
     @classmethod
@@ -140,9 +147,16 @@ def get_document(cursor,doc_id):
         FROM proof_fit.source_document WHERE id=%s""",(doc_id,))
     return cursor.fetchone()
 
-def list_documents(cursor):
-    cursor.execute("""SELECT id,title,source_url,source_version,content_sha256,chunk_count,created_at
-        FROM proof_fit.source_document ORDER BY created_at DESC,id LIMIT 100""")
+def list_documents(cursor,source_version=None):
+    if source_version is None:
+        cursor.execute("""SELECT id,title,source_url,source_version,content_sha256,chunk_count,created_at
+            FROM proof_fit.source_document ORDER BY created_at DESC,id LIMIT 100""")
+    else:
+        # At most 512 documents can belong to a semantically searchable version;
+        # each has at least one chunk. One extra row explicitly detects overflow.
+        cursor.execute("""SELECT id,title,source_url,source_version,content_sha256,chunk_count,created_at
+            FROM proof_fit.source_document WHERE source_version=%s ORDER BY created_at DESC,id LIMIT %s""",
+            (source_version,MAX_VERSION_CHUNKS+1))
     return cursor.fetchall()
 
 def lexical_search(cursor,body:SearchRequest):

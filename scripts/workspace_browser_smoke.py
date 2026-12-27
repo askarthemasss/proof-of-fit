@@ -18,7 +18,14 @@ def main():
         raise RuntimeError("First build the Angular project (cd frontend && npm ci && npm run build)")
     fixture=WorkspacePostgresTests
     try:
-        fixture.setUpClass()
+        # The fixture TestClient only provisions the disposable database. Avoid
+        # loading a second copy of the optional models before Uvicorn starts.
+        model_dir=os.environ.pop("PROOF_FIT_MODEL_DIR",None)
+        try:
+            fixture.setUpClass()
+        finally:
+            if model_dir is not None:
+                os.environ["PROOF_FIT_MODEL_DIR"]=model_dir
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0))
             port=sock.getsockname()[1]
@@ -26,7 +33,7 @@ def main():
             thread=threading.Thread(target=server.run,kwargs={"sockets":[sock]},daemon=True)
             thread.start()
             try:
-                end=time.monotonic()+30
+                end=time.monotonic()+(120 if model_dir else 30)
                 while not server.started and time.monotonic()<end:
                     time.sleep(.05)
                 assert server.started,"Local workspace server did not start"
@@ -36,7 +43,7 @@ def main():
                 env.pop("PROOF_FIT_DATABASE_URL",None)
                 env.pop("PROOF_FIT_ADMIN_DATABASE_URL",None)
                 result=subprocess.run(["node",str(ROOT/"scripts"/"workspace_browser.mjs")],
-                                      env=env,capture_output=True,text=True,timeout=120)
+                                      env=env,capture_output=True,text=True,timeout=180 if model_dir else 120)
                 for output in (result.stdout,result.stderr):
                     for secret in (fixture.a[2],fixture.b[2]):
                         output=output.replace(secret,"[REDACTED]")
