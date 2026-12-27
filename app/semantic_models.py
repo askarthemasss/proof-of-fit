@@ -45,7 +45,11 @@ class LocalModels:
             mask=np.asarray([e.attention_mask for e in encoded],dtype=np.int64)
             types=np.asarray([e.type_ids for e in encoded],dtype=np.int64)
             supplied={"input_ids":ids,"attention_mask":mask,"token_type_ids":types}
-            result=session.run(None,{x.name:supplied[x.name] for x in session.get_inputs()})[0]
+            try:
+                result=session.run(None,{x.name:supplied[x.name] for x in session.get_inputs()})[0]
+            except Exception:
+                # Do not propagate runtime errors containing local source/model details.
+                raise ModelUnavailable("Local model execution failed") from None
         return result,mask
 
     def embed(self,texts):
