@@ -39,11 +39,11 @@ class WorkspaceStore:
                 cursor.execute("""
                     SELECT count(*) AS protected FROM pg_class c
                     JOIN pg_namespace n ON c.relnamespace=n.oid
-                    WHERE n.nspname='proof_fit' AND c.relname IN ('source_document','source_chunk')
+                    WHERE n.nspname='proof_fit' AND c.relname IN ('source_document','source_chunk','source_embedding')
                     AND c.relrowsecurity AND c.relforcerowsecurity
                     AND NOT pg_has_role(current_user,c.relowner,'MEMBER')
                 """)
-                if cursor.fetchone()["protected"] != 2:
+                if cursor.fetchone()["protected"] != 3:
                     raise RuntimeError("Apply the retrieval migration with forced RLS and use a non-owner API runtime role.")
 
     @contextmanager

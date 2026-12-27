@@ -3,7 +3,7 @@
   <a href="/">Archive explorer ↗</a>
 </header>
 <main class="shell">
-  <section class="banner"><strong>Historical fixture evidence</strong><span>Local workspace · No live provider access · No AI inference</span></section>
+  <section class="banner"><strong>Historical fixture evidence</strong><span>Local workspace · No live provider access · No generated answers</span></section>
   @if (principal(); as user) {
     <div class="workspace-head"><div><p class="eyebrow">AUTHENTICATED WORKSPACE</p><h2>{{user.tenant_name}}</h2><p>Signed in as {{user.display_name}}</p></div><button class="secondary" (click)="logout()">Sign out</button></div>
     <div class="grid">
@@ -32,7 +32,7 @@
     </div>
     <section class="panel corpus">
       <p class="eyebrow">03 / VERSIONED SOURCE CORPUS</p><h2>Ingest and find cited text</h2>
-      <p>Plain text only. Source URLs are attribution, not fetched content. Search uses lexical matching, not semantic embeddings or AI answers. Treat source text as untrusted evidence.</p>
+      <p>Plain text only. Source URLs are attribution, not fetched content. Choose lexical matching or optional local semantic/hybrid models; this retrieves cited text, not generated answers. Treat source text as untrusted evidence.</p>
       <div class="grid">
         <div>
           <label for="doc-title">Document title</label>
@@ -46,20 +46,28 @@
           <button class="primary" [disabled]="busy()||!documentTitle().trim()||!sourceUrl().trim()||!sourceVersion().trim()||!sourceText().trim()" (click)="ingest()">Index source</button>
         </div>
         <div>
-          <label for="search-query">Lexical query (uses the selected source version)</label>
+          <label for="retrieval-mode">Retrieval mode</label>
+          <select id="retrieval-mode" [disabled]="busy()" [value]="searchMode()" (change)="setSearchMode($any($event.target).value)">
+            @for(mode of modes();track mode){<option [value]="mode">{{mode}}</option>}
+          </select>
+          @if(!modes().includes('semantic')){<p>Local semantic models are disabled. Lexical search remains available.</p>}
+          <label for="search-query">{{searchMode()==='lexical'?'Lexical query (uses the selected source version)':'Semantic query (uses the selected source version)'}}</label>
           <input id="search-query" maxlength="250" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)">
           <button class="primary" [disabled]="busy()||!searchQuery().trim()||!sourceVersion().trim()" (click)="search()">Search corpus</button>
-          <div class="section-title"><h3>Recent indexed documents</h3><button class="secondary" [disabled]="busy()" (click)="refreshDocuments()">Refresh documents</button></div>
+          <div class="section-title"><h3>Indexed documents</h3><button class="secondary" [disabled]="busy()" (click)="refreshDocuments()">Refresh documents</button></div>
+          @if(modes().includes('semantic')){<button class="secondary" [disabled]="busy()||!sourceVersion().trim()" (click)="loadVersionDocuments()">Load version documents</button>}
           @if(!documents().length){<p>No documents indexed for this tenant.</p>}
-          @for(doc of documents();track doc.id){<div class="doc-entry"><strong>{{doc.title}}</strong><small>{{doc.source_version}} · {{doc.chunk_count}} chunks</small><small class="hash">{{doc.content_sha256}}</small></div>}
+          @for(doc of documents();track doc.id){<div class="doc-entry"><strong>{{doc.title}}</strong><small>{{doc.source_version}} · {{doc.chunk_count}} chunks</small><small class="hash">{{doc.content_sha256}}</small>@if(modes().includes('semantic')){<button class="secondary" [disabled]="busy()" (click)="embedDocument(doc.id)">Embed existing source</button>}</div>}
         </div>
       </div>
       @if(searched()){
-        <h3>Last lexical results</h3>
+        <h3>Last {{searchMode()}} results</h3>
         @if(!hits().length){<p>No matching source chunks.</p>}
         @for(hit of hits();track hit.document_id+':'+hit.ordinal){
           <article class="retrieval-hit"><strong>{{hit.title}} · {{hit.source_version}}</strong>
             <p class="source-excerpt">{{hit.text}}</p>
+            @if(hit.embedding_model){<small>{{hit.retrieval_mode}} · {{hit.embedding_model}}</small>}
+            @if(hit.rerank_model){<small>Reranked · {{hit.rerank_model}}</small>}
             <small>Source characters {{hit.start_offset}}–{{hit.end_offset}} · Chunk {{hit.ordinal}}</small>
             <small class="hash">Chunk SHA-256: {{hit.chunk_sha256}}</small>
             <small class="hash">Document SHA-256: {{hit.document_sha256}}</small>

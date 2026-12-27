@@ -9,7 +9,8 @@ type AssessmentSummary = { id:string; label:string; version:Version; scenario_id
 type Row = { requirement_id:string; requirement:string; observed_status:string; simulated_status:string; stale:boolean; reason:string; receipt_sha256:string; citations:{id:string;url:string}[] };
 type Assessment = AssessmentSummary & { evidence:{candidate:string; simulation:boolean; live_verification:false; rows:Row[]} };
 type DocumentSummary = {id:string;title:string;source_url:string;source_version:string;content_sha256:string;chunk_count:number;created_at:string};
-type SearchHit = {document_id:string;title:string;source_url:string;source_version:string;document_sha256:string;chunk_sha256:string;ordinal:number;start_offset:number;end_offset:number;text:string;rank:number};
+type RetrievalMode = 'lexical'|'semantic'|'hybrid';
+type SearchHit = {document_id:string;title:string;source_url:string;source_version:string;document_sha256:string;chunk_sha256:string;ordinal:number;start_offset:number;end_offset:number;text:string;rank:number;retrieval_mode:RetrievalMode;semantic_score:number|null;fusion_score:number|null;embedding_model:string|null;rerank_model:string|null};
 
 class ApiError extends Error {
   constructor(readonly status:number) { super('Request could not be confirmed'); }
@@ -35,6 +36,8 @@ export class Workspace {
   readonly sourceVersion = signal('');
   readonly sourceText = signal('');
   readonly searchQuery = signal('');
+  readonly modes = signal<RetrievalMode[]>(['lexical']);
+  readonly searchMode = signal<RetrievalMode>('lexical');
   readonly hits = signal<SearchHit[]>([]);
   readonly searched = signal(false);
   readonly scenarios = signal<Scenario[]>([]);
@@ -66,6 +69,7 @@ export class Workspace {
       const principal = await this.request<Principal>('me',offered);
       const entries = await this.request<AssessmentSummary[]>('assessments',offered);
       const docs = await this.request<DocumentSummary[]>('documents',offered);
+      const caps = await this.request<{modes:RetrievalMode[]}>('retrieval-capabilities',offered);
       const fixtureResponse = await fetch('/api/scenarios',{cache:'no-store',credentials:'omit',redirect:'error'});
       if (!fixtureResponse.ok) throw new ApiError(fixtureResponse.status);
       const scenarios = await fixtureResponse.json() as Scenario[];
@@ -74,6 +78,7 @@ export class Workspace {
       this.principal.set(principal);
       this.assessments.set(entries);
       this.documents.set(docs);
+      this.modes.set(caps.modes);
       this.scenarios.set(scenarios);
       this.status.set('Workspace opened.');
     } catch (error) {
@@ -94,6 +99,8 @@ export class Workspace {
     this.sourceVersion.set('');
     this.sourceText.set('');
     this.searchQuery.set('');
+    this.modes.set(['lexical']);
+    this.searchMode.set('lexical');
     this.hits.set([]);
     this.searched.set(false);
     this.scenarios.set([]);
@@ -193,6 +200,39 @@ export class Workspace {
     finally {if(g===this.generation)this.busy.set(false);}
   }
 
+  async loadVersionDocuments():Promise<void> {
+    if(!this.token||this.busy()||!this.sourceVersion().trim())return;
+    const g=this.generation;
+    const version=this.sourceVersion().trim();
+    this.busy.set(true);
+    try {
+      const docs=await this.request<DocumentSummary[]>('documents?source_version='+encodeURIComponent(version),this.token);
+      if(g===this.generation){
+        this.documents.set(docs);
+        this.status.set(`Loaded ${docs.length} documents for the selected version, including older sources.`);
+      }
+    } catch(error){if(g===this.generation){
+      if(error instanceof ApiError&&error.status===409)this.status.set('Version exceeds the 512-document bound. Choose a smaller version or use lexical search.');
+      else this.failure(error);
+    }} finally{if(g===this.generation)this.busy.set(false);}
+  }
+
+  async embedDocument(id:string):Promise<void> {
+    if(!this.token||this.busy()||!this.modes().includes('semantic'))return;
+    const g=this.generation;
+    this.busy.set(true);
+    try {
+      const result=await this.request<{embedded_chunks:number}>('documents/'+encodeURIComponent(id)+'/embed',this.token,{});
+      if(g===this.generation)this.status.set(`Local model index verified: ${result.embedded_chunks} chunks.`);
+    } catch(error){if(g===this.generation)this.failure(error);}
+    finally{if(g===this.generation)this.busy.set(false);}
+  }
+
+  setSearchMode(value:string):void {
+    if(this.modes().includes(value as RetrievalMode))this.searchMode.set(value as RetrievalMode);
+    this.hits.set([]);this.searched.set(false);
+  }
+
   async search():Promise<void> {
     if(!this.token||this.busy()||!this.searchQuery().trim()||!this.sourceVersion().trim())return;
     const g=this.generation;
@@ -201,13 +241,16 @@ export class Workspace {
     this.searched.set(false);
     try {
       const hits=await this.request<SearchHit[]>('search',this.token,{
-        query:this.searchQuery().trim(),source_version:this.sourceVersion().trim(),limit:5
+        query:this.searchQuery().trim(),source_version:this.sourceVersion().trim(),limit:5,mode:this.searchMode()
       });
       if(g!==this.generation)return;
       this.hits.set(hits);
       this.searched.set(true);
-      this.status.set(hits.length?'Lexical results from your versioned corpus.':'No matching source chunks in this version.');
-    } catch(error){if(g===this.generation)this.failure(error);}
+      this.status.set(hits.length?`${hits[0].retrieval_mode} retrieval results from your versioned corpus.`:'No matching source chunks in this version.');
+    } catch(error){if(g===this.generation){
+      if(error instanceof ApiError&&error.status===409)this.status.set('Semantic corpus incomplete or too large. Embed existing documents or choose lexical search.');
+      else this.failure(error);
+    }}
     finally {if(g===this.generation)this.busy.set(false);}
   }
 

@@ -1,0 +1,470 @@
+{
+  "gold": "fixtures/semantic-gold.json",
+  "model_manifest": "fixtures/semantic-models.json",
+  "no_answer_controls": 2,
+  "notes": [
+    "Hybrid reranking had lower MRR than semantic-only on this small deck.",
+    "No broad retrieval quality or no-answer guarantee.",
+    "Measured ranking is retrieval, not generated-answer/LLM-as-a-judge quality."
+  ],
+  "query_count": 15,
+  "results": {
+    "hybrid": {
+      "median_end_to_end_ms": 272.308657999929,
+      "mrr_at_3": 0.888888888888889,
+      "no_answer": [
+        {
+          "query": "tropical birds nesting habitat",
+          "returned": []
+        },
+        {
+          "query": "best way to bake chocolate cookies",
+          "returned": []
+        }
+      ],
+      "queries": [
+        {
+          "kind": "exact",
+          "query": "webhook HMAC",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Webhook signature"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "tenant private",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "HTTP 429",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Rate limiting"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "source drift",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Version drift"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "idempotency key",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How can I traverse a large list of entries in batches?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Pagination"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How can someone check that an incoming notification is authentic?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.5,
+          "returned": [
+            "Idempotency",
+            "Webhook signature"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "What prevents a visitor from seeing another customer's confidential information?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "What should I do after too many requests are sent?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.5,
+          "returned": [
+            "Idempotency",
+            "Rate limiting",
+            "Pagination"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How are multiple storage modifications kept all or nothing?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Database rollback",
+            "Audit trace"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How do we measure duration and follow a single invocation?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Audit trace"
+          ]
+        },
+        {
+          "kind": "multi",
+          "query": "How do I avoid repeating a mutation after the answer disappears?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Delivery timeout",
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "multi",
+          "query": "What prevents access to records without permission?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation",
+            "Credential scope",
+            "Database rollback"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "When can old validation results no longer be trusted?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "returned": [
+            "Idempotency",
+            "Delivery timeout",
+            "Version drift"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "Which authorization grants should never permit making changes?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Credential scope",
+            "Isolation"
+          ]
+        }
+      ],
+      "recall_at_3": 1.0
+    },
+    "lexical": {
+      "median_end_to_end_ms": 171.39369500000612,
+      "mrr_at_3": 0.3333333333333333,
+      "no_answer": [
+        {
+          "query": "tropical birds nesting habitat",
+          "returned": []
+        },
+        {
+          "query": "best way to bake chocolate cookies",
+          "returned": []
+        }
+      ],
+      "queries": [
+        {
+          "kind": "exact",
+          "query": "webhook HMAC",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Webhook signature"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "tenant private",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "HTTP 429",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Rate limiting"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "source drift",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Version drift"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "idempotency key",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How can I traverse a large list of entries in batches?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How can someone check that an incoming notification is authentic?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "What prevents a visitor from seeing another customer's confidential information?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "What should I do after too many requests are sent?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How are multiple storage modifications kept all or nothing?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How do we measure duration and follow a single invocation?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "multi",
+          "query": "How do I avoid repeating a mutation after the answer disappears?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "multi",
+          "query": "What prevents access to records without permission?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "When can old validation results no longer be trusted?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        },
+        {
+          "kind": "paraphrase",
+          "query": "Which authorization grants should never permit making changes?",
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0,
+          "returned": []
+        }
+      ],
+      "recall_at_3": 0.3333333333333333
+    },
+    "semantic": {
+      "median_end_to_end_ms": 70.50613299998076,
+      "mrr_at_3": 1.0,
+      "no_answer": [
+        {
+          "query": "tropical birds nesting habitat",
+          "returned": []
+        },
+        {
+          "query": "best way to bake chocolate cookies",
+          "returned": []
+        }
+      ],
+      "queries": [
+        {
+          "kind": "exact",
+          "query": "webhook HMAC",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Webhook signature"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "tenant private",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "HTTP 429",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Rate limiting"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "source drift",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Version drift"
+          ]
+        },
+        {
+          "kind": "exact",
+          "query": "idempotency key",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How can I traverse a large list of entries in batches?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Pagination"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How can someone check that an incoming notification is authentic?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Webhook signature",
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "What prevents a visitor from seeing another customer's confidential information?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "What should I do after too many requests are sent?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Rate limiting",
+            "Idempotency",
+            "Pagination"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How are multiple storage modifications kept all or nothing?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Database rollback",
+            "Audit trace"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "How do we measure duration and follow a single invocation?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Audit trace"
+          ]
+        },
+        {
+          "kind": "multi",
+          "query": "How do I avoid repeating a mutation after the answer disappears?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Delivery timeout",
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "multi",
+          "query": "What prevents access to records without permission?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Isolation",
+            "Credential scope",
+            "Database rollback"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "When can old validation results no longer be trusted?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Version drift",
+            "Delivery timeout",
+            "Idempotency"
+          ]
+        },
+        {
+          "kind": "paraphrase",
+          "query": "Which authorization grants should never permit making changes?",
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0,
+          "returned": [
+            "Credential scope",
+            "Isolation"
+          ]
+        }
+      ],
+      "recall_at_3": 1.0
+    }
+  },
+  "scope": "Predeclared synthetic corpus only; local CPU, actual PostgreSQL API, no external model service. Shared machine timing is an observation, not a comparative latency claim."
+}

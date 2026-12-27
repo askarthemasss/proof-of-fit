@@ -1,0 +1,42 @@
+name: Local container validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: proof-fit-container-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Generate isolated credentials
+        run: |
+          umask 077
+          python3 deploy/generate_secrets.py
+          test "$(stat -c %a .docker-secrets)" = 700
+          for secret in .docker-secrets/*; do test "$(stat -c %a "$secret")" = 444; done
+      - name: Verify Compose configuration without printing secrets
+        run: docker compose config --quiet
+      - name: Start isolated containers
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Verify non-root runtime and private bindings
+        run: |
+          uid="$(docker compose exec -T app id -u)"
+          echo "Runtime UID: $uid"
+          test "$uid" = 10001
+          binding="$(docker compose port app 8765)"
+          echo "HTTP binding: $binding"
+          test "$binding" = "127.0.0.1:8765"
+          docker compose exec -T app test ! -e /run/secrets/admin_dsn
+      - name: Exercise the actual same-origin workspace and tenant isolation
+        run: python3 deploy/compose_smoke.py
+      - name: Remove disposable containers and volume
+        if: always()
+        run: docker compose down --volumes --remove-orphans
