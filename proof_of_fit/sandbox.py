@@ -9,18 +9,19 @@ VERSIONS={"1.23.8":"827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a
           "1.24.6":"bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676"}
 REPO="/api/v1/repos/pofowner/evaluation"
 OTHER="/api/v1/repos/pofowner/restricted"
+PUBLIC="/api/v1/repos/pofowner/public-control"
 ALLOWED={
- "GET": [r"/api/v1/version",r"/api/v1/user",re.escape(REPO)+r"/issues(?:/\d+)?",re.escape(OTHER)+r"/issues"],
- "POST":[r"/api/v1/users/(?:pofowner|pofrestricted)/tokens",r"/api/v1/user/repos",re.escape(REPO)+r"/(?:labels|issues|hooks)",re.escape(OTHER)+r"/issues"],
+ "GET": [r"/api/v1/version",r"/api/v1/user",re.escape(REPO)+r"/issues(?:/\d+)?",re.escape(OTHER)+r"/issues",re.escape(PUBLIC)+r"/issues"],
+ "POST":[r"/api/v1/users/(?:pofowner|pofrestricted)/tokens",r"/api/v1/user/repos",re.escape(REPO)+r"/(?:labels|issues|hooks)",re.escape(OTHER)+r"/issues",re.escape(PUBLIC)+r"/issues"],
  "PATCH":[re.escape(REPO)+r"/issues/\d+"]
 }
 # Operation-level authority. Exact steps are fixed by this pilot, not proposed by documents or models.
 APPROVED_MUTATIONS={
  ("SETUP","owner_ro_token"),("SETUP","owner_rw_token"),("SETUP","owner_profile_token"),("SETUP","restricted_token"),
- ("SETUP","repo"),("SETUP","restricted_repo"),("SETUP","label_a"),("SETUP","label_b"),
+ ("SETUP","repo"),("SETUP","restricted_repo"),("SETUP","public_repo"),("SETUP","public_seed"),("SETUP","label_a"),("SETUP","label_b"),
  *{("SETUP",f"seed_{i}") for i in range(1,6)},("SETUP","private_marker"),
  ("R02","forbidden_create"),("R04","create"),("R05","close"),("R05","reopen"),
- ("R08","hook_create"),("R08","issue_create"),("R09","first_create"),("R09","second_create"),("R10","bad_create")}
+ ("R08","hook_create"),("R08","issue_create"),("R09","first_create"),("R09","second_create"),("R10","bad_create"),("R10","missing_title")}
 def validate_request(method,path,approval,scope,step):
     if method not in ALLOWED or not any(re.fullmatch(p,path) for p in ALLOWED[method]):
         raise PermissionError("operation outside disposable fixture allowlist")
@@ -29,7 +30,7 @@ def validate_request(method,path,approval,scope,step):
     if method!="GET":
         if scope=="SETUP":
             allowed={"owner_ro_token":"POST /api/v1/users/pofowner/tokens","owner_rw_token":"POST /api/v1/users/pofowner/tokens","owner_profile_token":"POST /api/v1/users/pofowner/tokens","restricted_token":"POST /api/v1/users/pofrestricted/tokens",
-                     "repo":"POST /api/v1/user/repos","restricted_repo":"POST /api/v1/user/repos","label_a":"POST "+REPO+"/labels","label_b":"POST "+REPO+"/labels","private_marker":"POST "+OTHER+"/issues"}
+                     "repo":"POST /api/v1/user/repos","restricted_repo":"POST /api/v1/user/repos","public_repo":"POST /api/v1/user/repos","public_seed":"POST "+PUBLIC+"/issues","label_a":"POST "+REPO+"/labels","label_b":"POST "+REPO+"/labels","private_marker":"POST "+OTHER+"/issues"}
             expected=allowed.get(step,"POST "+REPO+"/issues" if re.fullmatch(r"seed_[1-5]",step) else "")
             if method+" "+path!=expected: raise PermissionError("setup scope mismatch")
         elif scope=="R05":
@@ -76,7 +77,7 @@ class Client:
             detail=reduced_body(sanitize(payload)) if expose_response else {"redacted":True}
             evt=seal({"candidate":self.ctx["candidate"],"run_id":self.ctx["run_id"],"scope":scope,"step":step,
               "method":method,"path":full_path,"request":sanitize(body),"credential_kind":"scoped-token" if token else ("basic" if basic else "none"),
-              "status":result.status,"response":detail,"raw_response_sha256":None if not expose_response else hashlib.sha256(raw).hexdigest(),
+              "status":result.status,"response":detail,"approved_headers":extra or {},"raw_response_sha256":None if not expose_response else hashlib.sha256(raw).hexdigest(),
               "started_at":utc(),"elapsed_ms":round((time.monotonic_ns()-started)/1e6,3)})
             self.observations.append(evt)
             return result.status,payload,evt
@@ -102,7 +103,7 @@ class HookServer:
                 try:parsed=json.loads(body)
                 except ValueError:parsed={}
                 n=(parsed.get("issue") or {}).get("number")
-                record={"hmac_valid":hmac.compare_digest(header,expected),"issue_number":n,"action":parsed.get("action"),"event":self.headers.get("X-Gitea-Event"),"raw_body_sha256":hashlib.sha256(body).hexdigest(),"received_at":utc()}
+                record={"hmac_valid":hmac.compare_digest(header,expected),"issue_number":n,"action":parsed.get("action"),"event":self.headers.get("X-Gitea-Event"),"repository":(parsed.get("repository") or {}).get("full_name"),"raw_body_sha256":hashlib.sha256(body).hexdigest(),"received_at":utc()}
                 with outer.cv:outer.events.append(record);outer.cv.notify_all()
                 self.send_response(200);self.end_headers();self.wfile.write(b"ok")
         self.server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
@@ -212,6 +213,8 @@ LEVEL = Error
                     return p
                 setup("repo","/api/v1/user/repos",{"name":"evaluation","private":True,"auto_init":True})
                 setup("restricted_repo","/api/v1/user/repos",{"name":"restricted","private":True,"auto_init":True})
+                setup("public_repo","/api/v1/user/repos",{"name":"public-control","private":False,"auto_init":True})
+                setup("public_seed",PUBLIC+"/issues",{"title":"pof-public-control"})
                 a=setup("label_a",REPO+"/labels",{"name":"pof-alpha","color":"#005599"})["id"]
                 b=setup("label_b",REPO+"/labels",{"name":"pof-beta","color":"#990055"})["id"]
                 seeds=[setup(f"seed_{i}",REPO+"/issues",{"title":f"pof-seed-{i}"})["number"] for i in range(1,6)]
