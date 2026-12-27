@@ -23,6 +23,8 @@ class Operation(str, Enum):
     AGENT_RUN = "agent_run"
     AGENT_APPROVE = "agent_approve"
     STRUCTURED_ATTEMPT = "structured_attempt"
+    MEMORY_SAVE = "memory_save"
+    MEMORY_SEARCH = "memory_search"
 
 VersionId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,95}$")]
 TokenCount = Annotated[int, Field(ge=0, le=1_000_000_000, strict=True)]

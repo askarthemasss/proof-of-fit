@@ -118,6 +118,11 @@ class HostedBootstrapTests(unittest.TestCase):
                         self.assertEqual({operation["operation"] for operation in metrics.json()["operations"]},
                                          {"corpus_ingest","corpus_search","agent_run","agent_approve"})
                         self.assertEqual(client.get("/api/workspace/metrics",headers=b).json()["event_count"],0)
+                        # Hosted profile intentionally has no model files; no fake memory is saved.
+                        self.assertEqual(client.get("/api/workspace/memory",headers=a).json(),[])
+                        memory={"id":str(uuid4()),"document_id":doc_id,"ordinal":0,"summary":"Hosted fixture summary","consent":True}
+                        self.assertEqual(client.post("/api/workspace/memory",headers=a,json=memory).status_code,503)
+                        self.assertEqual(client.get("/api/workspace/memory",headers=a).json(),[])
 
             finally:
                 command("pg_ctl", "-D", str(data), "-m", "fast", "-w", "stop")

@@ -30,6 +30,13 @@ class MemoryPGTests(TestCase):
                 VALUES (%s,%s,%s,statement_timestamp()+interval '8 hours')""",(hashlib.sha256(token.encode()).digest(),cls.a[0],member))
         cls.other=(cls.a[0],member,token)
 
+    def setUp(self):
+        # Keep independent fixture test admission windows separate, never touch non-test databases.
+        from app.workspace_store import WorkspaceStore
+        for member in (self.a,self.b,self.other):
+            with WorkspaceStore(self.fixture.dsn).scoped(member[2]) as (cursor,_):
+                cursor.execute("UPDATE proof_fit.rate_limit SET bucket_start=statement_timestamp()-interval '1 day'")
+
     @staticmethod
     def auth(principal): return {"Authorization":"Bearer "+principal[2]}
 
@@ -61,7 +68,7 @@ class MemoryPGTests(TestCase):
             for invalid in ({**body,"consent":False},{**body,"consent":1},{**body,"summary":"mail me at fixture@example.invalid"},
                            {**body,"summary":"password: testfixture"},{**body,"summary":"number +1 555 555 0123"},
                            {**body,"summary":"a"*601},{**body,"summary":"long\x00invalid"},
-                           {**body,"member_id":str(self.other[1])}):
+                           {**body,"member_id":str(self.other[1])},{**body,"ordinal":True}):
                 response=self.save(invalid)
                 self.assertEqual(response.status_code,422,response.text)
                 self.assertNotIn(invalid.get("summary",""),response.text)
@@ -97,6 +104,17 @@ class MemoryPGTests(TestCase):
         self.assertEqual([h["id"] for h in hits],[body["id"]])
         self.assertGreater(hits[0]["cosine_score"],.24)
         self.assertEqual(self.query("validate signatures on a webhook","wrong-version").json(),[])
+        metrics=self.client.get("/api/workspace/metrics",headers=self.auth(self.a))
+        self.assertEqual(metrics.status_code,200)
+        self.assertNotIn(body["summary"],metrics.text)
+        self.assertNotIn("validate signatures on a webhook",metrics.text)
+        ops={row["operation"]:row for row in metrics.json()["operations"]}
+        self.assertGreaterEqual(ops["memory_save"]["events"],1)
+        self.assertGreaterEqual(ops["memory_search"]["events"],1)
+        self.assertEqual(ops["embedding_batch"]["model_version"],MODEL_ID)
+        self.assertGreater(ops["embedding_batch"]["input_tokens"],0)
+        self.assertIsNone(ops["embedding_batch"]["output_tokens"])
+        self.assertEqual(float(ops["embedding_batch"]["known_cost_usd"]),0.0)
         path="/api/workspace/memory/"+body["id"]
         for who in (self.other,self.b):
             self.assertEqual(self.client.get("/api/workspace/memory",headers=self.auth(who)).json(),[])
@@ -161,3 +179,42 @@ class MemoryPGTests(TestCase):
             self.assertEqual(embed.call_count,1)
         rows=self.client.get("/api/workspace/memory",headers=self.auth(who)).json()
         self.assertEqual(len(rows),MAX_MEMORIES)
+
+    def test_memory_admission_is_member_scoped_and_traces_metadata_only(self):
+        import psycopg
+        from app.workspace_admin import create_tenant
+        from app.workspace_store import WorkspaceStore
+        from app.observability import Operation
+        from app.rate_control import LIMITS_PER_MINUTE
+        with psycopg.connect(self.fixture.admin) as conn:
+            own=create_tenant(conn,"Rate memory fixture","Member fixture")
+            other=create_tenant(conn,"Rate memory separate","Second member")
+        with patch.object(app.state,"models",None):
+            doc,_=self.source(own,"memory-rate-v1")
+            body=self.payload(doc,"Rate fixture summary marker")
+            self.assertEqual(self.save(body,own).status_code,503)
+            self.assertEqual(self.query("query fixture marker","memory-rate-v1",own).status_code,503)
+        # Use disposable runtime scope to seed exhausted current-minute rows; no network/model call.
+        with WorkspaceStore(self.fixture.dsn).scoped(own[2]) as (cur,_):
+            for op in (Operation.MEMORY_SAVE,Operation.MEMORY_SEARCH):
+                cur.execute("UPDATE proof_fit.rate_limit SET bucket_start=date_trunc('minute',statement_timestamp()),hits=%s WHERE operation=%s",
+                            (LIMITS_PER_MINUTE[op],op.value))
+        forbidden_model=Mock()
+        with patch.object(app.state,"models",forbidden_model):
+            for response in (self.save(body,own),self.query("query fixture marker","memory-rate-v1",own)):
+                self.assertEqual(response.status_code,429,response.text)
+                self.assertEqual(response.headers["retry-after"],"60")
+            forbidden_model.embed.assert_not_called()
+        with patch.object(app.state,"models",None):
+            self.assertEqual(self.query("query fixture marker","memory-rate-v1",other).status_code,503)
+        metrics=self.client.get("/api/workspace/metrics",headers=self.auth(own))
+        self.assertNotIn(body["summary"],metrics.text)
+        self.assertNotIn("query fixture marker",metrics.text)
+        ops={row["operation"]:row for row in metrics.json()["operations"]}
+        self.assertEqual(ops["memory_save"]["events"],2)
+        self.assertEqual(ops["memory_search"]["events"],2)
+        self.assertEqual(ops["memory_save"]["rejected"],1)
+        self.assertEqual(ops["memory_search"]["rejected"],1)
+        other_ops={row["operation"]:row for row in self.client.get("/api/workspace/metrics",headers=self.auth(other)).json()["operations"]}
+        self.assertNotIn("memory_save",other_ops)
+        self.assertEqual(other_ops["memory_search"]["events"],1)

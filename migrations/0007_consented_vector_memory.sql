@@ -22,3 +22,13 @@ CREATE POLICY memory_member ON proof_fit.evidence_memory FOR ALL TO proof_fit_ap
 USING (tenant_id::text=current_setting('proof_fit.tenant_id',true) AND member_id::text=current_setting('proof_fit.member_id',true))
 WITH CHECK (tenant_id::text=current_setting('proof_fit.tenant_id',true) AND member_id::text=current_setting('proof_fit.member_id',true));
 GRANT SELECT,INSERT,DELETE ON proof_fit.evidence_memory TO proof_fit_app;
+
+-- Extend existing metadata-only operation/admission domains. P7 worker operation
+-- names are retained so the integrated migration does not remove earlier budgets.
+ALTER TABLE proof_fit.trace_event DROP CONSTRAINT trace_event_operation_check;
+ALTER TABLE proof_fit.trace_event ADD CONSTRAINT trace_event_operation_check CHECK (operation IN
+ ('corpus_ingest','corpus_search','document_embed','agent_run','agent_approve','structured_attempt',
+  'embedding_batch','rerank_batch','embedding_enqueue','embedding_cancel','embedding_worker','memory_save','memory_search'));
+ALTER TABLE proof_fit.rate_limit DROP CONSTRAINT rate_limit_operation_check;
+ALTER TABLE proof_fit.rate_limit ADD CONSTRAINT rate_limit_operation_check CHECK (operation IN
+ ('corpus_ingest','corpus_search','document_embed','agent_run','agent_approve','embedding_enqueue','embedding_cancel','memory_save','memory_search'));

@@ -44,7 +44,7 @@ class HostedAppTests(unittest.TestCase):
     def test_http_middleware_and_unauthenticated_api(self):
         # Actual routes/middleware and startup policy are exercised here;
         # the independent PostgreSQL bootstrap test verifies real role access.
-        with patch.dict(os.environ, ENV, clear=True), patch.object(HostingPolicy, "validate_runtime_role"), patch("app.agent_runtime.validate_agent_role"):
+        with patch.dict(os.environ, ENV, clear=True), patch.object(HostingPolicy, "validate_runtime_role"), patch("app.agent_runtime.validate_agent_role"), patch("app.memory_store.validate_memory_role"):
             app = load_app()
             with TestClient(app, base_url=ORIGIN) as client:
                 response = client.get("/healthz")
@@ -54,6 +54,7 @@ class HostedAppTests(unittest.TestCase):
                 self.assertIn("max-age", response.headers["strict-transport-security"])
                 self.assertEqual(client.get("/api/workspace/me").status_code, 401)
                 self.assertEqual(client.get("/api/workspace/documents").status_code, 401)
+                self.assertEqual(client.get("/api/workspace/memory").status_code, 401)
                 self.assertIn(client.get("/healthz", headers={"host":"evil.invalid"}).status_code,(400,403))
                 self.assertEqual(client.get("/healthz", headers={"origin":"https://evil.invalid"}).status_code,403)
                 self.assertEqual(client.get("/healthz", headers={"x-forwarded-host":"evil.invalid"}).status_code,403)

@@ -5,7 +5,7 @@ import unicodedata
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, StrictBool, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StringConstraints, field_validator
 from .retrieval import digest, valid_text, SourceVersion
 from .semantic_models import MODEL_ID, ModelUnavailable
 from .semantic_retrieval import cosine, COSINE_FLOOR
@@ -43,7 +43,7 @@ def safe_summary(value:str)->str:
 class MemoryCreate(Strict):
     id: UUID
     document_id: UUID
-    ordinal: int
+    ordinal: StrictInt
     summary: Annotated[str,StringConstraints(strip_whitespace=True,min_length=1,max_length=600)]
     consent: StrictBool
 
@@ -67,7 +67,7 @@ class MemoryCreate(Strict):
 class MemorySearch(Strict):
     query: Annotated[str,StringConstraints(strip_whitespace=True,min_length=1,max_length=250)]
     source_version: SourceVersion
-    limit: int=5
+    limit: StrictInt=5
 
     @field_validator("query")
     @classmethod
@@ -122,7 +122,7 @@ def validate_memory_role(store):
                AND has_table_privilege(current_user,c.oid,'SELECT')
                AND has_table_privilege(current_user,c.oid,'INSERT')
                AND has_table_privilege(current_user,c.oid,'DELETE')
-               AND NOT has_table_privilege(current_user,c.oid,'UPDATE') AS valid
+               AND NOT has_table_privilege(current_user,c.oid,'UPDATE,TRUNCATE') AS valid
                FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                WHERE n.nspname='proof_fit' AND c.relname='evidence_memory'""")
             row=cursor.fetchone()
