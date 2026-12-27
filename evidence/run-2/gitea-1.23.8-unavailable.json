@@ -1,0 +1,7 @@
+{
+  "candidate": "gitea-1.23.8",
+  "result": "UNAVAILABLE",
+  "error_type": "TimeoutError",
+  "reason": "timed out",
+  "created_at": "2026-12-27T13:43:55.948398+00:00"
+}

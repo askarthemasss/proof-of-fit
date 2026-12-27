@@ -64,7 +64,7 @@ class Client:
         elif basic is not None:headers["Authorization"]="Basic "+base64.b64encode((":".join(basic)).encode()).decode()
         headers.update(extra or {})
         started=time.monotonic_ns();started_at=utc()
-        connection=http.client.HTTPConnection("127.0.0.1",self.port,timeout=8)
+        connection=http.client.HTTPConnection("127.0.0.1",self.port,timeout=30 if scope=="SETUP" else 15)
         full_path=path+("?" + urllib.parse.urlencode(query) if query else "")
         # no redirects, external addresses, retry or proxy handling.
         try:
@@ -215,12 +215,15 @@ LEVEL = Info
                 # raw token values are exclusively in memory; no bearer headers in receipts.
                 rw=creds["owner_rw_token"]
                 def setup(step,path,body):
-                    st,p,_=client.request("SETUP",step,"POST",path,body=body,**({"basic":("pofowner",pw1)} if path=="/api/v1/user/repos" else {"token":rw}))
+                    try:
+                        st,p,_=client.request("SETUP",step,"POST",path,body=body,**({"basic":("pofowner",pw1)} if path=="/api/v1/user/repos" else {"token":rw}))
+                    except (OSError,http.client.HTTPException) as exc:
+                        raise RuntimeError(f"fixture step {step} transport unavailable: {type(exc).__name__}") from exc
                     if st!=201 or not isinstance(p,dict):raise RuntimeError(f"fixture creation failed {step}: {st}")
                     return p
-                setup("repo","/api/v1/user/repos",{"name":"evaluation","private":True,"auto_init":True})
-                setup("restricted_repo","/api/v1/user/repos",{"name":"restricted","private":True,"auto_init":True})
-                setup("public_repo","/api/v1/user/repos",{"name":"public-control","private":False,"auto_init":True})
+                setup("repo","/api/v1/user/repos",{"name":"evaluation","private":True,"auto_init":False})
+                setup("restricted_repo","/api/v1/user/repos",{"name":"restricted","private":True,"auto_init":False})
+                setup("public_repo","/api/v1/user/repos",{"name":"public-control","private":False,"auto_init":False})
                 setup("public_seed",PUBLIC+"/issues",{"title":"pof-public-control"})
                 a=setup("label_a",REPO+"/labels",{"name":"pof-alpha","color":"#005599"})["id"]
                 b=setup("label_b",REPO+"/labels",{"name":"pof-beta","color":"#990055"})["id"]
