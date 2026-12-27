@@ -12,7 +12,7 @@ CREATE TABLE proof_fit.trace_event (
     duration_ms double precision NOT NULL CHECK (duration_ms >= 0 AND duration_ms <= 86400000),
     input_tokens bigint CHECK (input_tokens >= 0 AND input_tokens <= 1000000000),
     output_tokens bigint CHECK (output_tokens >= 0 AND output_tokens <= 1000000000),
-    cost_usd numeric(20,8) CHECK (cost_usd >= 0),
+    cost_usd numeric(20,8) CHECK (cost_usd >= 0 AND cost_usd <> 'NaN'::numeric),
     cost_provenance text NOT NULL CHECK (cost_provenance IN ('unmeasured','no_provider_charge','provider_reported')),
     created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
     CHECK ((status='ok' AND error_code IS NULL) OR (status<>'ok' AND error_code IS NOT NULL)),

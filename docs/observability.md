@@ -70,8 +70,8 @@ configured by this module, and it never invokes MCP/external commands. A
 server-owned adapter list controls primary retry and bounded fallback (at most
 two registered adapters and four attempts); version IDs and prompt content
 digests are explicit. Pydantic strict JSON validation forbids unknown properties
-at every object level. Invalid results are not echoed back; the retry hint is
-fixed. Attempts emit measured duration, closed errors and only supplied usage.
+at every object level. Duplicate JSON keys and invalid results are rejected and not echoed back; the retry hint is
+fixed. Attempts emit measured duration, closed errors and only supplied usage. Adapter implementations must enforce their own timeouts; bounded attempt count is not a deadline guarantee. Trace failure never causes automatic retry of a successful model result.
 
 The optional process-local cache defaults off, admits deterministic adapters
 only, stores validated serialized results under tenant AND member scope and

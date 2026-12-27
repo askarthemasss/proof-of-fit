@@ -88,6 +88,18 @@ class ControlsTests(unittest.TestCase):
         self.assertEqual(len(cache.entries),2)
         self.assertNotIn("admin@example.com",repr(cache.entries))
 
+    def test_duplicate_json_keys_rejected_and_trace_failure_not_retried(self):
+        calls=[]
+        def adapter(*args):
+            calls.append(args)
+            return AdapterResponse('{"value":7,"value":2}' if len(calls)==1 else '{"value":7}')
+        def broken_emit(event):
+            raise RuntimeError("private sensitive telemetry")
+        with self.assertLogs("app.model_controls",level="WARNING") as logs:
+            result=self.run_response((ReadOnlyAdapter("fixture",adapter),),emit=broken_emit)
+        self.assertEqual((result.value.value,result.attempts,len(calls)),(7,2,2))
+        self.assertNotIn("private sensitive telemetry"," ".join(logs.output))
+
     def test_bounds_and_unknown_schema_output(self):
         adapter=ReadOnlyAdapter("fixture",lambda *args: AdapterResponse('{"value":2}'))
         for args in ({"max_attempts":5},{"untrusted_text":"a"*20000},

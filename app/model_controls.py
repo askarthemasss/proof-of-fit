@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 import hashlib
 import json
+import logging
 import re
 from time import monotonic, perf_counter_ns
 from threading import Lock
@@ -24,6 +25,7 @@ MAX_INPUT_BYTES=16_384
 MAX_OUTPUT_BYTES=16_384
 MAX_ADAPTERS=2
 MAX_ATTEMPTS=4
+log=logging.getLogger(__name__)
 
 # Deliberately conservative examples; this is not comprehensive PII detection.
 _EMAIL=re.compile(r"(?i)(?<![\w.+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}(?![\w.-])")
@@ -80,7 +82,7 @@ class ScopedOutputCache:
     trace rows. Default caller behavior is not to cache.
     """
     def __init__(self, capacity=32, ttl_seconds=60):
-        if not 1<=capacity<=128 or not 1<=ttl_seconds<=300:
+        if type(capacity) is not int or type(ttl_seconds) is not int or not 1<=capacity<=128 or not 1<=ttl_seconds<=300:
             raise ValueError("Cache bounds out of range")
         self.capacity=capacity
         self.ttl_seconds=ttl_seconds
@@ -118,6 +120,15 @@ def reject_open_objects(schema):
     elif isinstance(schema,list):
         for value in schema:
             reject_open_objects(value)
+
+
+def _unique_json_object(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:
+            raise ValueError("Duplicate structured JSON object key")
+        result[key]=value
+    return result
 
 
 def run_structured(*, tenant_id: UUID, member_id: UUID, prompt: PromptSpec, untrusted_text: str,
@@ -179,6 +190,9 @@ def run_structured(*, tenant_id: UUID, member_id: UUID, prompt: PromptSpec, untr
                 error="invalid_output"
             else:
                 try:
+                    # Avoid ambiguous duplicated keys even when a JSON parser
+                    # and model schema otherwise accept the last value.
+                    json.loads(raw.text,object_pairs_hook=_unique_json_object)
                     value=schema.model_validate_json(raw.text,strict=True)
                 except (ValidationError,ValueError):
                     error="invalid_output"
@@ -197,7 +211,11 @@ def run_structured(*, tenant_id: UUID, member_id: UUID, prompt: PromptSpec, untr
             trace=TraceEvent(operation=Operation.STRUCTURED_ATTEMPT,model_version=adapter.version,prompt_version=prompt.version,
                 status="error",error_code="adapter_error",duration_ms=elapsed)
             error="adapter_error"
-        emit(trace)
+        try:
+            emit(trace)
+        except Exception:
+            # Do not retry a successful model attempt because tracing failed.
+            log.warning("Structured attempt trace could not be persisted")
         if error is None:
             if cache is not None and adapter.deterministic:
                 payload=value.model_dump_json()
