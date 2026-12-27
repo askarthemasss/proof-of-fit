@@ -166,6 +166,34 @@ class SemanticPGTests(TestCase):
             self.assertEqual(hit["title"],"Other tenant confidential marker")
 
     @skipUnless(os.environ.get("PROOF_FIT_MODEL_DIR"),"Explicit opt-in real ONNX model files required")
+    def test_real_model_batch_metrics(self):
+        import psycopg
+        from app.workspace_admin import create_tenant
+        with psycopg.connect(self.fixture.admin) as conn:
+            own=create_tenant(conn,"Model metrics fixture","Model metrics member")
+            other=create_tenant(conn,"Other model metrics","Other member")
+        version="actual-model-metrics-v1"
+        self.ingest("Webhook proof","Webhook verification uses HMAC signature to authenticate a notice.",version,own)
+        response=self.search("webhook HMAC",version,"hybrid",own)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertTrue(response.json())
+        response=self.client.get("/api/workspace/metrics",headers=self.auth(own))
+        self.assertEqual(response.status_code,200,response.text)
+        metrics=response.json()["operations"]
+        for operation,model_id in (("embedding_batch",MODEL_ID),("rerank_batch",RERANK_ID)):
+            metric=next(r for r in metrics if r["operation"]==operation)
+            self.assertEqual(metric["model_version"],model_id)
+            self.assertGreater(metric["input_tokens"],0)
+            self.assertEqual(metric["input_tokens_measured"],metric["events"])
+            self.assertIsNone(metric["output_tokens"])
+            self.assertEqual(float(metric["known_cost_usd"]),0)
+            self.assertEqual(metric["cost_measured"],metric["events"])
+        request=next(r for r in metrics if r["operation"]=="corpus_search")
+        self.assertIsNone(request["input_tokens"])
+        self.assertIsNone(request["known_cost_usd"])
+        self.assertEqual(self.client.get("/api/workspace/metrics",headers=self.auth(other)).json()["event_count"],0)
+
+    @skipUnless(os.environ.get("PROOF_FIT_MODEL_DIR"),"Explicit opt-in real ONNX model files required")
     def test_reindex_existing_document_idempotent_and_incomplete_version(self):
         with patch.object(app.state,"models",None):
             doc=self.ingest("Legacy text","semantic index migration", "upgrade-v1")
