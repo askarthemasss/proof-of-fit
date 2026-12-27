@@ -84,6 +84,9 @@
       <section class="panel evidence">
         <p class="eyebrow">04 / PINNED EVIDENCE</p><h2>{{item.label}}</h2>
         <p class="badge">{{item.evidence.simulation?'Simulated drift against historical receipt':'Original actual historical execution'}} · Not live verification</p>
+        @for (feedbackId of [item.id]; track feedbackId) {
+          <assessment-feedback [assessmentId]="feedbackId" [credential]="agentCredential()" [onExpired]="expireAgentSession"/>
+        }
         <div class="row-list">
         @for(row of item.evidence.rows; track row.requirement_id){
           <article class="evidence-row"><header><strong>{{row.requirement_id}} · {{row.requirement}}</strong><span class="verdict" [class.green]="row.simulated_status==='VERIFIED'" [class.amber]="row.simulated_status==='UNKNOWN'">{{row.simulated_status}}</span></header><p>{{row.reason}}</p>

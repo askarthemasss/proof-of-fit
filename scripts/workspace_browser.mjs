@@ -39,6 +39,27 @@ try {
   await page.getByRole('heading',{name:'Tenant A browser proof',exact:true}).waitFor();
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.match(await page.locator('.badge').innerText(),/Simulated drift.*Not live verification/);
+  const feedbackPanel=page.getByRole('region',{name:'Private assessment usefulness feedback'});
+  await feedbackPanel.getByText('Your saved feedback refreshed.').waitFor();
+  await feedbackPanel.getByRole('button',{name:'Helpful',exact:true}).click();
+  await feedbackPanel.getByText('Your feedback was saved.').waitFor();
+  assert.match(await feedbackPanel.innerText(),/1 helpful · 0 not helpful/);
+  await page.route(base+'/api/workspace/assessments/*/feedback',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const result=await route.fetch();
+    assert.equal(result.status(),200);
+    deliberateLostResponse=true;await route.abort('failed');
+  },{times:1});
+  await feedbackPanel.getByRole('button',{name:'Not helpful',exact:true}).click();
+  await feedbackPanel.getByText('Feedback not confirmed. Refresh to check the saved rating before editing.').waitFor();
+  await feedbackPanel.getByRole('button',{name:'Refresh feedback'}).click();
+  await feedbackPanel.getByText('Your saved feedback refreshed.').waitFor();
+  assert.match(await feedbackPanel.innerText(),/0 helpful · 1 not helpful/);
+  await feedbackPanel.getByRole('button',{name:'Clear feedback'}).click();
+  await feedbackPanel.getByText('Your feedback was saved.').waitFor();
+  assert.match(await feedbackPanel.innerText(),/0 helpful · 0 not helpful/);
+  await feedbackPanel.getByRole('button',{name:'Helpful',exact:true}).click();
+  await feedbackPanel.getByText('Your feedback was saved.').waitFor();
   await page.getByLabel('Document title').fill('Tenant A lexical source');
   await page.getByLabel('HTTPS citation URL').fill('https://docs.example.invalid/fixture');
   await page.getByLabel('Source version',{exact:true}).fill('browser-source-v1');
@@ -215,6 +236,7 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   await page.getByText('My execution metrics refreshed.').waitFor();
   const metricsPanel = page.locator('#workspace-metrics');
   assert.match(await metricsPanel.innerText(),/Corpus ingestion/);
+  assert.match(await metricsPanel.innerText(),/Assessment usefulness feedback/);
   assert.match(await metricsPanel.innerText(),/Corpus search/);
   assert.match(await metricsPanel.innerText(),/Agent run/);
   assert.match(await metricsPanel.innerText(),/Agent approval and effect/);
@@ -290,6 +312,8 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   await page.getByRole('button',{name:/Tenant A browser proof/}).waitFor();
   await page.getByRole('button',{name:/Tenant A browser proof/}).click();
   await page.getByRole('heading',{name:'Tenant A browser proof',exact:true}).waitFor();
+  await feedbackPanel.getByText('Your saved feedback refreshed.').waitFor();
+  assert.match(await feedbackPanel.innerText(),/1 helpful · 0 not helpful/);
   assert.equal(await page.locator('.evidence-row').count(),12);
   if(memoryId){
     await page.locator('.memory-entry').waitFor();
@@ -303,5 +327,5 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   }
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, actual member-scoped request and optional local model batch metrics, durable queue lost-response reconciliation/cancel/tenant isolation, zero unexpected JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, actual member-scoped request and optional local model batch metrics, durable queue lost-response reconciliation/cancel/tenant isolation, persisted private usefulness feedback including lost-response recovery; corpus stale-result invalidation; zero unexpected JS errors/outbound requests.');
 } finally { await browser.close(); }
