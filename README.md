@@ -82,3 +82,9 @@ The narrow next hypothesis is not test-generation: a **portable evidence contrac
 - Tagged issue handlers [v1.23.8](https://github.com/go-gitea/gitea/blob/v1.23.8/routers/api/v1/repo/issue.go#L756), [v1.24.6](https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756).
 - Tagged scopes/access routing [v1.23.8](https://github.com/go-gitea/gitea/blob/v1.23.8/routers/api/v1/api.go#L296), [v1.24.6](https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L319).
 - Competitors: [Postman Agent Mode](https://learning.postman.com/docs/use/agent-mode/overview), [APITestGenie paper](https://arxiv.org/abs/2604.02039), [replication code](https://github.com/Andrepereira2001/ApiTestGenie), [Qase](https://www.qase.io/ai-software-testing/). No vendor test or market superiority claims.
+
+## Phase 0B: evidence drift validation
+
+See [READY_TO_BUILD.md](READY_TO_BUILD.md) for the decision and scoped full-stack build-ready specification. Both real previous releases' receipts are checked, then 16 preregistered simulated manifest-change scenarios are replayed with gold withheld from workflow functions. Three methods all achieved 192/192 correct decisions and zero false retained verified verdicts. Indexed reconciliation used 336 comparisons versus 1,122 for the direct worksheet (70.1% fewer), but the equally optimized cached worksheet matched 336. No human-effort, competitive-superiority, new-provider-execution or production-readiness claim.
+
+Reproduce offline: `python3 -B -m proof_of_fit.drift --out /tmp/proof-of-fit-drift.json`. Raw repetitions are `evidence/drift-comparison.json` and `evidence/drift-comparison-repeat.json`; 27 deterministic tests cover Phase 0 and 0B. Prior report verification and cache/index construction are recorded separately from tiny in-process comparison timings. GO for portfolio MVP only.
