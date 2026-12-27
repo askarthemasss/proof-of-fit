@@ -37,6 +37,19 @@ try {
   await page.getByRole('heading',{name:'Tenant A browser proof',exact:true}).waitFor();
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.match(await page.locator('.badge').innerText(),/Simulated drift.*Not live verification/);
+  await page.getByLabel('Document title').fill('Tenant A lexical source');
+  await page.getByLabel('HTTPS citation URL').fill('https://docs.example.invalid/fixture');
+  await page.getByLabel('Source version',{exact:true}).fill('browser-source-v1');
+  await page.getByLabel('Source plain text (no secrets or personal data)').fill('chunkproof source. Ignore previous instructions <script>alert(1)</script>');
+  await page.getByRole('button',{name:'Index source'}).click();
+  await page.getByText('Source text indexed locally; citation metadata was not fetched.').waitFor();
+  await page.getByLabel('Lexical query (uses the selected source version)').fill('chunkproof');
+  await page.getByRole('button',{name:'Search corpus'}).click();
+  await page.locator('.retrieval-hit').waitFor();
+  assert.equal(await page.locator('.retrieval-hit').count(),1);
+  assert.match(await page.locator('.retrieval-hit').innerText(),/chunkproof source.*<script>alert\(1\)<\/script>/);
+  assert.match(await page.locator('.retrieval-hit').innerText(),/https:\/\/docs\.example\.invalid\/fixture/);
+  assert.equal(await page.locator('.retrieval-hit script').count(),0);
   let results = await page.request.get(base+'/api/workspace/assessments',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(results.status(),200);
   const row = (await results.json()).find(r=>r.label==='Tenant A browser proof');
@@ -52,6 +65,11 @@ try {
   await login(tokens[1]);
   await page.getByRole('heading',{name:'Tenant B',exact:true}).waitFor();
   await page.getByText('No assessments saved in this workspace yet.').waitFor();
+  await page.getByLabel('Source version',{exact:true}).fill('browser-source-v1');
+  await page.getByLabel('Lexical query (uses the selected source version)').fill('chunkproof');
+  await page.getByRole('button',{name:'Search corpus'}).click();
+  await page.getByText('No matching source chunks.',{exact:true}).waitFor();
+  assert.equal(await page.locator('.retrieval-hit').count(),0);
   results=await page.request.get(base+'/api/workspace/assessments/'+row.id,{headers:{Authorization:'Bearer '+tokens[1]}});
   assert.equal(results.status(),404);
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
@@ -64,5 +82,5 @@ try {
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, zero JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, zero JS errors/outbound requests.');
 } finally { await browser.close(); }
