@@ -7,7 +7,7 @@
 ![Database](https://img.shields.io/badge/PostgreSQL-Tested%2016.2-4169E1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical retrieval. It is **local only**: no public service, external provider calls, model inference, or commercial superiority claim. Historical verified results never imply current service verification.
+> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical or optional local semantic/hybrid retrieval. It is **local only**: no public service, external provider calls, generated answers or commercial superiority claim. Historical verified results never imply current service verification.
 
 ## Architecture at a glance
 
@@ -27,6 +27,12 @@ flowchart LR
   I --> P
   F -->|Tenant + version lexical search| L[PostgreSQL tsvector + GIN]
   L --> P
+  F -->|Opt-in local model| E[ONNX MiniLM embeddings]
+  E --> P
+  F -->|Bounded same-version candidates| H[Cosine + reciprocal rank fusion]
+  P --> H
+  H --> X[Local cross encoder rerank]
+  X --> F
   O[Local operator CLI] -->|Admin connection only| A
   G[Offline approved fixture runner] --> D
   style P fill:#305580,color:#fff
@@ -45,13 +51,13 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | --- | --- |
 | Web UI | Angular 22.3.4, strict TypeScript, responsive CSS and signals; legacy read-only archive explorer remains available |
 | API | FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1; structured historical matrix and scoped assessment endpoints |
-| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk tables |
-| Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations |
+| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding tables |
+| Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations; opt-in real ONNX MiniLM 384-d exact cosine, RRF and local cross-encoder reranking |
 | Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
-| Planned (not implemented) | Embeddings, hybrid RAG + pgvector, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, model evals/metrics, production auth and deployment |
+| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -87,7 +93,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply the migrations in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql` and `psql -v ON_ERROR_STOP=1 -1 -f migrations/0002_document_retrieval.sql`. Existing P1 test databases with migration 0001 already applied need only 0002. The app refuses startup with missing forced RLS on retrieval tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply the migrations in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql` then `psql -v ON_ERROR_STOP=1 -1 -f migrations/0002_document_retrieval.sql` and `psql -v ON_ERROR_STOP=1 -1 -f migrations/0003_semantic_retrieval.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -121,9 +127,38 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | POST | /api/workspace/documents | Bearer | Ingest one manually supplied versioned plain-text source |
 | GET | /api/workspace/documents | Bearer | Recent 100 tenant source metadata records |
 | GET | /api/workspace/documents/{uuid} | Bearer | Tenant source metadata; absent/other-tenant returns 404 |
-| POST | /api/workspace/search | Bearer | Version-filtered lexical ranked chunk results and attribution |
+| POST | /api/workspace/search | Bearer | Version-filtered cited chunks; mode lexical (default), semantic or hybrid |
+| GET | /api/workspace/retrieval-capabilities | Bearer | Enabled retrieval modes |
+| POST | /api/workspace/documents/{document_id}/embed | Bearer | Idempotently embed existing tenant source when enabled |
 
 POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401 on syntactically valid requests; invalid request bodies may return 422 before credential processing. Missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
+
+## P3: actual local semantic and hybrid retrieval
+
+Lexical remains the default and does not require model downloads. Optional semantic mode uses real Apache-2.0 model weights, explicitly downloaded once and verified against the pinned SHA-256 manifest. This feature is tested on an x86-64 CPU with AVX2, not Apple Silicon or GPU. The app does not fetch model files or invoke external model providers at runtime.
+
+```sh
+pip install -r requirements-semantic.txt
+python -B scripts/fetch_semantic_models.py .models
+export PROOF_FIT_MODEL_DIR="$PWD/.models"
+python -B -m app.main
+```
+
+The model cards are [all-MiniLM-L6-v2 (exact revision)](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41) and [ms-marco-MiniLM-L6-v2 (exact revision)](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a). ONNX Runtime 1.23.2 and Tokenizers 0.22.2 run on CPU; model files total about 46 MB plus tokenizers and are excluded from Git. The first encoder uses normalized mean pooled token embeddings (384 dimensions, tokenized inputs truncated at 256 tokens); the optional cross-encoder reranker scores query/passage pairs truncated at 512 tokens. Source citation text remains complete and is never interpreted as instructions. Forced row-level security and composite tenant/chunk keys isolate vector storage. Search uses bounded exact cosine over at most 512 chunks of the selected tenant/version, a fixed 0.24 cosine heuristic, and stable reciprocal-rank fusion (RRF k=60) with the lexical rank from the same database snapshot. Hybrid reranks at most 20 fused candidates. Scores are not calibrated confidence or answer probabilities. No vector extension required; large ANN indexes, retention and quotas remain future work.
+
+New documents are embedded atomically at ingestion when models are enabled; choose **Embed existing source** for previously stored documents. Missing embeddings or oversized version corpora return HTTP 409 rather than pretending a partial result is complete. With no models, semantic/hybrid requests return 503, not fabricated lexical results. The UI shows available retrieval modes and actual model provenance on results. Search returns source chunk, offsets and SHA-256 citation fingerprints, not generated answers; instruction-like source text remains inert.
+
+### Measured, preregistered synthetic retrieval comparison
+
+[Frozen deck](fixtures/semantic-gold.json), [model manifest](fixtures/semantic-models.json), [raw actual API run](evidence/retrieval/semantic-gold-run.json). Ten synthetic engineering documents, 15 queries (exact tokens, paraphrase and multi-relevance), plus two no-answer controls. Real disposable PostgreSQL and real local ONNX inference:
+
+| Mode | Recall@3 | MRR@3 | No-answer controls with zero hits |
+| --- | ---: | ---: | ---: |
+| Lexical | 0.333 | 0.333 | 2/2 |
+| Semantic | 1.000 | 1.000 | 2/2 |
+| Hybrid + actual reranker | 1.000 | 0.889 | 2/2 |
+
+The reranker did **not** improve MRR over semantic-only on this deck; no universal quality, real-world benchmark, robustness, latency advantage or LLM-as-a-judge claim. Raw shared-machine end-to-end timings are included only as observations. CI explicitly downloads checked public weights and runs the real model regression matrix; the no-model standard suite confirms disabled modes and RLS. Reproduce: `PROOF_FIT_MODEL_DIR="$PWD/.models" python -B -m unittest discover -s tests -p test_semantic_pg.py -v` after installing disposable `pgserver==0.1.4`. All inference is local and consumes local CPU; no billed provider calls, token-based cost or generated RAG answer functionality.
 
 ## P2: versioned lexical retrieval foundation
 
