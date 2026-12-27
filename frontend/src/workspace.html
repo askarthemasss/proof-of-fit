@@ -68,6 +68,7 @@
         }
       }
     </section>
+    <proof-metrics-panel [metrics]="metrics()" [busy]="busy()" (refresh)="refreshMetrics()"></proof-metrics-panel>
     @if (selected(); as item) {
       <section class="panel evidence">
         <p class="eyebrow">04 / PINNED EVIDENCE</p><h2>{{item.label}}</h2>

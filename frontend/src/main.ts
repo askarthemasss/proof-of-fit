@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { MetricsPanel, WorkspaceMetrics } from './metrics-panel';
 
 type Version = '1.23.8' | '1.24.6';
 type Principal = { tenant_name:string; display_name:string; tenant_id:string; member_id:string };
@@ -17,12 +18,14 @@ class ApiError extends Error {
 @Component({
   selector:'proof-workspace',
   standalone:true,
+  imports:[MetricsPanel],
   templateUrl:'./workspace.html'
 })
 export class Workspace {
   private token = '';
   private generation = 0;
   readonly principal = signal<Principal|null>(null);
+  readonly metrics = signal<WorkspaceMetrics|null>(null);
   readonly assessments = signal<AssessmentSummary[]>([]);
   readonly selected = signal<Assessment|null>(null);
   readonly documents = signal<DocumentSummary[]>([]);
@@ -82,6 +85,7 @@ export class Workspace {
   private reset():void {
     this.token='';
     this.principal.set(null);
+    this.metrics.set(null);
     this.assessments.set([]);
     this.selected.set(null);
     this.documents.set([]);
@@ -203,6 +207,17 @@ export class Workspace {
       this.hits.set(hits);
       this.searched.set(true);
       this.status.set(hits.length?'Lexical results from your versioned corpus.':'No matching source chunks in this version.');
+    } catch(error){if(g===this.generation)this.failure(error);}
+    finally {if(g===this.generation)this.busy.set(false);}
+  }
+
+  async refreshMetrics():Promise<void> {
+    if(!this.token||this.busy())return;
+    const g=this.generation;
+    this.busy.set(true);
+    try {
+      const data=await this.request<WorkspaceMetrics>('metrics',this.token);
+      if(g===this.generation){this.metrics.set(data);this.status.set('My execution metrics refreshed.');}
     } catch(error){if(g===this.generation)this.failure(error);}
     finally {if(g===this.generation)this.busy.set(false);}
   }
