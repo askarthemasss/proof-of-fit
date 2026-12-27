@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 BASE = urlsplit(os.environ.get("PROOF_FIT_SMOKE_URL", "http://127.0.0.1:8765"))
 if BASE.scheme != "http" or BASE.hostname != "127.0.0.1" or BASE.path not in ("", "/") or BASE.query or BASE.fragment:
@@ -65,7 +66,29 @@ def main():
     assert exchange("/api/workspace/search", 200, token=b, method="POST",
                     data={"query": "lexical", "source_version": "v1"}) == []
     exchange("/api/workspace/documents/" + doc["id"], 404, token=b)
-    print("Local container smoke passed: assets, origin, auth, historical assessment and real tenant retrieval.")
+    # Same actual corpus through the local MCP protocol. Only an explicit exact
+    # approval can admit the safe local note; a repeated request must reconcile.
+    agent = exchange("/api/workspace/agent-runs", 201, token=a, method="POST",
+                     data={"run_id":str(uuid4()),"source_version":"v1","query":"lexical"})
+    assert agent["state"] == "awaiting_approval"
+    assert agent["mode"] == "scripted_mcp_no_model"
+    assert agent["citations"][0]["document_id"] == doc["id"]
+    assert [item["tool"] for item in agent["trace"]] == ["search_corpus"]
+    agent_path = "/api/workspace/agent-runs/" + agent["id"]
+    exchange(agent_path, 404, token=b)
+    exchange(agent_path + "/approve", 404, token=b, method="POST",
+             data={"effect_sha256":agent["effect_sha256"]})
+    exchange(agent_path + "/approve", 409, token=a, method="POST",
+             data={"effect_sha256":"0"*64})
+    saved = exchange(agent_path + "/approve", 200, token=a, method="POST",
+                     data={"effect_sha256":agent["effect_sha256"]})
+    assert saved["state"] == "saved"
+    assert [item["tool"] for item in saved["trace"]] == ["search_corpus","save_evidence_note"]
+    repeated = exchange(agent_path + "/approve", 200, token=a, method="POST",
+                        data={"effect_sha256":agent["effect_sha256"]})
+    assert repeated == saved == exchange(agent_path, 200, token=a)
+
+    print("Local container smoke passed: assets, origin, auth, historical assessment, real tenant retrieval and guarded MCP idempotent approval.")
 
 if __name__ == "__main__":
     main()

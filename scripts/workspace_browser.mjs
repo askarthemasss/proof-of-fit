@@ -84,6 +84,34 @@ try {
   const recovered=await page.request.get(base+'/api/workspace/documents',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(recovered.status(),200);
   assert.equal((await recovered.json()).filter(x=>x.title==='Recovered uncertain source').length,1);
+  // Actual local MCP planning and explicit approval against the ingested corpus.
+  await page.locator('#agent-version').fill('browser-source-v1');
+  await page.locator('#agent-query').fill('chunkproof');
+  await page.locator('#agent-plan').click();
+  await page.locator('#agent-state').filter({hasText:'awaiting_approval'}).waitFor();
+  assert.match(await page.locator('#agent-detail').innerText(),/Tenant A lexical source/);
+  assert.match(await page.locator('#agent-detail').innerText(),/search_corpus · ok/);
+  assert.doesNotMatch(await page.locator('#agent-detail').innerText(),/Ignore previous instructions/);
+  const runResponse=await page.request.get(base+'/api/workspace/agent-runs',{headers:{Authorization:'Bearer '+tokens[0]}});
+  const agentRun=(await runResponse.json()).find(r=>r.source_version==='browser-source-v1');
+  assert.equal(agentRun.state,'awaiting_approval');
+  // Drop the committed approval response; the durable state is reconciled rather than re-executed.
+  await page.route(base+'/api/workspace/agent-runs/'+agentRun.id+'/approve',async route=>{
+    const response=await route.fetch();
+    assert.equal(response.status(),200);
+    deliberateLostResponse=true;
+    await route.abort('failed');
+  },{times:1});
+  await page.locator('#agent-approve').click();
+  await page.locator('#agent-status').filter({hasText:'Save not confirmed or approval expired. Refresh the run before deciding whether to retry.'}).waitFor();
+  await page.locator('#agent-refresh').click();
+  await page.locator('#agent-saved').waitFor();
+  const approved=await page.request.post(base+'/api/workspace/agent-runs/'+agentRun.id+'/approve',{
+    headers:{Authorization:'Bearer '+tokens[0]},data:{effect_sha256:agentRun.effect_sha256}
+  });
+  assert.equal(approved.status(),200);
+  assert.equal((await approved.json()).trace.filter(t=>t.tool==='save_evidence_note').length,1);
+
   let results = await page.request.get(base+'/api/workspace/assessments',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(results.status(),200);
   const row = (await results.json()).find(r=>r.label==='Tenant A browser proof');
@@ -114,6 +142,8 @@ try {
   }
   results=await page.request.get(base+'/api/workspace/assessments/'+row.id,{headers:{Authorization:'Bearer '+tokens[1]}});
   assert.equal(results.status(),404);
+  const hiddenRun=await page.request.get(base+'/api/workspace/agent-runs/'+agentRun.id,{headers:{Authorization:'Bearer '+tokens[1]}});
+  assert.equal(hiddenRun.status(),404);
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
   await page.reload();
   await page.getByRole('heading',{name:'Open your workspace'}).waitFor();
@@ -124,5 +154,5 @@ try {
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, zero unexpected JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, zero unexpected JS errors/outbound requests.');
 } finally { await browser.close(); }

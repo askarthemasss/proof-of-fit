@@ -3,7 +3,7 @@
   <a href="/">Archive explorer ↗</a>
 </header>
 <main class="shell">
-  <section class="banner"><strong>Historical fixture evidence</strong><span>Local workspace · No live provider access · No AI inference</span></section>
+  <section class="banner"><strong>Historical fixture evidence</strong><span>Local workspace · No live provider access · No generated answers</span></section>
   @if (principal(); as user) {
     <div class="workspace-head"><div><p class="eyebrow">AUTHENTICATED WORKSPACE</p><h2>{{user.tenant_name}}</h2><p>Signed in as {{user.display_name}}</p></div><button class="secondary" (click)="logout()">Sign out</button></div>
     <div class="grid">
@@ -76,6 +76,7 @@
         }
       }
     </section>
+    <guarded-agent [credential]="agentCredential()" [onExpired]="expireAgentSession"/>
     @if (selected(); as item) {
       <section class="panel evidence">
         <p class="eyebrow">04 / PINNED EVIDENCE</p><h2>{{item.label}}</h2>
