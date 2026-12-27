@@ -1,0 +1,69 @@
+"""Local-only, read-only product slice. For production add real auth and tenant boundaries."""
+from contextlib import asynccontextmanager
+from pathlib import Path
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.staticfiles import StaticFiles
+from .catalog import Catalog, Matrix, Receipt, Scenario, Version
+
+STATIC = Path(__file__).parent / "static"
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.catalog = Catalog()
+    yield
+
+app = FastAPI(title="Proof-of-Fit archive viewer", version="0.1.0", lifespan=lifespan,
+              docs_url=None, redoc_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1","testserver"])
+
+@app.middleware("http")
+async def local_security(request: Request, call_next):
+    # The entry point binds loopback. Reject cross-origin browser requests instead of enabling CORS.
+    if request.headers.get("sec-fetch-site") == "cross-site" or request.headers.get("origin"):
+        origin = request.headers.get("origin")
+        # A same-origin Origin header can legitimately be present.
+        if origin and origin != str(request.base_url).rstrip("/") or request.headers.get("sec-fetch-site") == "cross-site":
+            return JSONResponse({"detail":"Cross-origin requests disabled"}, status_code=403)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC / "index.html")
+
+@app.get("/healthz")
+def health(request: Request):
+    return {"status":"ok", "validated_archives":len(request.app.state.catalog.reports),
+            "mode":"read_only_local_archive", "live_provider":False}
+
+@app.get("/api/scenarios", response_model=list[Scenario])
+def scenarios(request: Request):
+    return request.app.state.catalog.scenario_list()
+
+@app.get("/api/fixtures/{version}/matrix", response_model=Matrix)
+def matrix(request: Request, version: Version, scenario: str | None = None):
+    try:
+        return request.app.state.catalog.matrix(version, scenario)
+    except KeyError:
+        raise HTTPException(404, "Unknown archived replay scenario") from None
+    except ValueError:
+        raise HTTPException(409, "Scenario archive mismatch") from None
+
+@app.get("/api/fixtures/{version}/receipts/{requirement_id}", response_model=Receipt)
+def receipt(request: Request, version: Version, requirement_id: str):
+    try:
+        return request.app.state.catalog.receipt(version, requirement_id)
+    except KeyError:
+        raise HTTPException(404, "Unknown requirement receipt") from None
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8765, access_log=False)
