@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+
+const modulePath = process.env.PLAYWRIGHT_MODULE;
+const { chromium } = modulePath
+  ? await import(pathToFileURL(modulePath))
+  : await import('playwright-core');
+const chromiumPackage = process.env.CHROMIUM_MODULE;
+const runtime = chromiumPackage ? (await import(pathToFileURL(chromiumPackage))).default : null;
+const executablePath = runtime ? await runtime.executablePath() : process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch({ executablePath, ...(runtime ? {args:runtime.args} : {chromiumSandbox:true}) });
+const base = process.env.WORKSPACE_TEST_URL;
+const tokens = [process.env.WORKSPACE_TEST_TOKEN_A, process.env.WORKSPACE_TEST_TOKEN_B];
+const errors = [], outbound = [];
+try {
+  const page = await browser.newPage({ viewport: {width:1280,height:900} });
+  page.on('pageerror', error=>errors.push(String(error)));
+  page.on('console', msg=>{if(msg.type()==='error'&&!msg.text().includes('401'))errors.push(msg.text());});
+  await page.route('**/*', async route=>{
+    if(new URL(route.request().url()).origin!==base) {outbound.push(route.request().url());return route.abort();}
+    return route.continue();
+  });
+  await page.goto(base+'/workspace');
+  const login = async token=>{
+    await page.getByLabel('Workspace token').fill(token);
+    await page.getByRole('button',{name:'Open workspace'}).click();
+  };
+  await login('x'.repeat(43));
+  await page.getByText('Invalid, expired or revoked token.').waitFor();
+  await login(tokens[0]);
+  await page.getByRole('heading',{name:'Tenant A',exact:true}).waitFor();
+  await page.getByLabel('Assessment label').fill('Tenant A browser proof');
+  await page.getByLabel('Archive version').selectOption('1.24.6');
+  let selectedScenario = (await page.getByLabel('Optional simulated drift').locator('option').all())[1];
+  await page.getByLabel('Optional simulated drift').selectOption(await selectedScenario.getAttribute('value'));
+  await page.getByRole('button',{name:'Save assessment'}).click();
+  await page.getByRole('heading',{name:'Tenant A browser proof',exact:true}).waitFor();
+  assert.equal(await page.locator('.evidence-row').count(),12);
+  assert.match(await page.locator('.badge').innerText(),/Simulated drift.*Not live verification/);
+  let results = await page.request.get(base+'/api/workspace/assessments',{headers:{Authorization:'Bearer '+tokens[0]}});
+  assert.equal(results.status(),200);
+  const row = (await results.json()).find(r=>r.label==='Tenant A browser proof');
+  assert.ok(row);
+  for(const width of [320,375,640,1280]){
+    await page.setViewportSize({width,height:900});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,'Viewport overflow');
+  }
+  if(process.env.WORKSPACE_TEST_SCREENSHOT) await page.screenshot({path:process.env.WORKSPACE_TEST_SCREENSHOT,fullPage:true});
+  await page.getByRole('button',{name:'Sign out'}).click();
+  await page.getByRole('heading',{name:'Open your workspace'}).waitFor();
+  assert.equal(await page.getByText('Tenant A browser proof',{exact:true}).count(),0);
+  await login(tokens[1]);
+  await page.getByRole('heading',{name:'Tenant B',exact:true}).waitFor();
+  await page.getByText('No assessments saved in this workspace yet.').waitFor();
+  results=await page.request.get(base+'/api/workspace/assessments/'+row.id,{headers:{Authorization:'Bearer '+tokens[1]}});
+  assert.equal(results.status(),404);
+  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
+  await page.reload();
+  await page.getByRole('heading',{name:'Open your workspace'}).waitFor();
+  await login(tokens[0]);
+  await page.getByRole('button',{name:/Tenant A browser proof/}).waitFor();
+  await page.getByRole('button',{name:/Tenant A browser proof/}).click();
+  await page.getByRole('heading',{name:'Tenant A browser proof',exact:true}).waitFor();
+  assert.equal(await page.locator('.evidence-row').count(),12);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(outbound,[]);
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, zero JS errors/outbound requests.');
+} finally { await browser.close(); }
