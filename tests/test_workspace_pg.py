@@ -1,13 +1,15 @@
 """Real disposable PostgreSQL tests. Never connect to an existing database.
 
 Set PG_BIN_DIR to a local PostgreSQL installation's bin directory; otherwise use
-the optional pgserver test wheel. No TCP listeners, no production credentials.
+the optional pgserver test wheel. Password-protected loopback only; no production credentials.
 """
 import hashlib
 import importlib.util
 import os
 from pathlib import Path
 import subprocess
+import socket
+from secrets import token_urlsafe
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -36,21 +38,35 @@ class WorkspacePostgresTests(unittest.TestCase):
         root = Path(cls.temp.name)
         data = root / "db"
         bin_dir = test_bin()
-        subprocess.run([str(bin_dir/"initdb"),"-D",str(data),"-U","postgres","--auth=trust","--no-locale","--encoding=UTF8"],
-                       check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
-        # Unix socket under private 0700 temp dir. No network or external server.
+        # Unique scratch directory, random localhost port, independent strong
+        # passwords and SCRAM; do not expose the fixture on other interfaces.
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1",0))
+            port = reserved.getsockname()[1]
+        admin_password, app_password = token_urlsafe(32), token_urlsafe(32)
+        pwfile = root/"pw"
+        pwfile.write_text(admin_password+"\n")
+        pwfile.chmod(0o600)
+        try:
+            subprocess.run([str(bin_dir/"initdb"),"-D",str(data),"-U","postgres","--auth=scram-sha-256",
+                            "--pwfile",str(pwfile),"--no-locale","--encoding=UTF8"],
+                           check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+        finally:
+            pwfile.unlink()
         subprocess.run([str(bin_dir/"pg_ctl"),"-D",str(data),"-l",str(root/"server.log"),"-o",
-                        f"-c listen_addresses='' -k {root} -p 5432","-w","start"],
+                        f"-c listen_addresses=127.0.0.1 -c unix_socket_directories='' -p {port}","-w","start"],
                        check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
         cls.addClassCleanup(subprocess.run,[str(bin_dir/"pg_ctl"),"-D",str(data),"-m","fast","-w","stop"],
                             check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
-        cls.admin = f"host={root} port=5432 dbname=postgres user=postgres"
-        cls.dsn = f"host={root} port=5432 dbname=postgres user=proof_fit_test"
+        from psycopg.conninfo import make_conninfo
+        from psycopg import sql
+        cls.admin = make_conninfo(host="127.0.0.1",port=port,dbname="postgres",user="postgres",password=admin_password)
+        cls.dsn = make_conninfo(host="127.0.0.1",port=port,dbname="postgres",user="proof_fit_test",password=app_password)
         schema = Path(__file__).resolve().parent.parent/"migrations"/"0001_workspace.sql"
         with psycopg.connect(cls.admin) as conn:
             with conn.cursor() as cur:
                 cur.execute(schema.read_text())
-                cur.execute("CREATE ROLE proof_fit_test LOGIN NOSUPERUSER NOBYPASSRLS")
+                cur.execute(sql.SQL("CREATE ROLE proof_fit_test LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD {}").format(sql.Literal(app_password)))
                 cur.execute("GRANT proof_fit_app TO proof_fit_test")
                 cur.execute("SELECT version()")
                 cls.pg_version = cur.fetchone()[0].split(" on ")[0]
