@@ -45,14 +45,23 @@ def ensure_assessment(cursor, assessment_id):
         raise HTTPException(404,"Unknown assessment")
 
 def load_feedback(cursor, assessment_id):
-    cursor.execute("SELECT rating,updated_at FROM proof_fit.assessment_feedback WHERE assessment_id=%s", (assessment_id,))
-    row=cursor.fetchone() or {"rating":None,"updated_at":None}
-    cursor.execute("""SELECT rating FROM proof_fit.assessment_feedback
-        ORDER BY updated_at DESC,assessment_id LIMIT %s""", (MAX_SUMMARY+1,))
-    recent=cursor.fetchall()
-    votes=recent[:MAX_SUMMARY]
-    return FeedbackView(**row,helpful=sum(v["rating"]=="helpful" for v in votes),
-        not_helpful=sum(v["rating"]=="not_helpful" for v in votes),truncated=len(recent)>MAX_SUMMARY)
+    # One SQL statement gives the requested rating and recent counts from the
+    # same read snapshot, even when another browser updates a different vote.
+    cursor.execute("""WITH current_vote AS (
+        SELECT rating,updated_at FROM proof_fit.assessment_feedback WHERE assessment_id=%s
+    ), recent AS (
+        SELECT rating,updated_at,assessment_id FROM proof_fit.assessment_feedback
+        ORDER BY updated_at DESC, assessment_id LIMIT %s
+    ), counted AS (
+        SELECT rating,row_number() OVER (ORDER BY updated_at DESC, assessment_id) AS ordinal FROM recent
+    )
+    SELECT (SELECT rating FROM current_vote) AS rating,
+           (SELECT updated_at FROM current_vote) AS updated_at,
+           count(*) FILTER (WHERE rating='helpful' AND ordinal<=%s) AS helpful,
+           count(*) FILTER (WHERE rating='not_helpful' AND ordinal<=%s) AS not_helpful,
+           count(*)>%s AS truncated
+    FROM counted""", (assessment_id,MAX_SUMMARY+1,MAX_SUMMARY,MAX_SUMMARY,MAX_SUMMARY))
+    return FeedbackView(**cursor.fetchone())
 
 @router.get("/assessments/{assessment_id}/feedback", response_model=FeedbackView)
 def get_feedback(request: Request, assessment_id: UUID):

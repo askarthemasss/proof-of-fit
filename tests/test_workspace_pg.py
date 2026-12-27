@@ -154,6 +154,7 @@ class WorkspacePostgresTests(unittest.TestCase):
         for operation,target,body in (
             (Operation.DOCUMENT_EMBED,"/api/workspace/documents/"+uuid4().hex+"/embed",None),
             (Operation.AGENT_APPROVE,"/api/workspace/agent-runs/"+uuid4().hex+"/approve",{"effect_sha256":"0"*64}),
+            (Operation.ASSESSMENT_FEEDBACK,"/api/workspace/assessments/"+uuid4().hex+"/feedback",{"rating":"helpful"}),
         ):
             with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,identity):
                 self.assertTrue(reserve_operation(cursor,identity,operation))
@@ -227,6 +228,30 @@ class WorkspacePostgresTests(unittest.TestCase):
         self.assertEqual(self.client.post(path,headers=own,json={"rating":None}).json()["not_helpful"],0)
         self.assertEqual(self.client.get(path,headers=other).json()["rating"],"not_helpful")
         self.assertEqual(self.client.get(f"/api/workspace/assessments/{row['id']}",headers=own).json(),row)
+
+    def test_feedback_summary_bounded_and_member_rls(self):
+        import psycopg
+        from app.workspace_admin import create_tenant
+        from app.workspace_store import WorkspaceStore
+        with psycopg.connect(self.admin) as conn:
+            principal=create_tenant(conn,"Feedback counts fixture","Operator")
+        with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,identity):
+            ids=[uuid4() for _ in range(101)]
+            # Deliberately older helpful entry outside the recent bound.
+            for index,identifier in enumerate(ids):
+                cursor.execute("INSERT INTO proof_fit.assessment(id,tenant_id,created_by,label,version,evidence) VALUES (%s,%s,%s,'Fixture','1.23.8','{}')",
+                    (identifier,identity["tenant_id"],identity["member_id"]))
+                cursor.execute("INSERT INTO proof_fit.assessment_feedback(tenant_id,member_id,assessment_id,rating,updated_at) VALUES (%s,%s,%s,%s,statement_timestamp()+%s*interval '1 second')",
+                    (identity["tenant_id"],identity["member_id"],identifier,"helpful" if index==0 else "not_helpful",index))
+        view=self.client.get(f"/api/workspace/assessments/{ids[0]}/feedback",headers=self.auth(principal)).json()
+        self.assertEqual((view["rating"],view["helpful"],view["not_helpful"],view["truncated"]),("helpful",0,100,True))
+        with WorkspaceStore(self.dsn).connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT count(*) AS n FROM proof_fit.assessment_feedback")
+                self.assertEqual(cursor.fetchone()["n"],0)
+        with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,_):
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                cursor.execute("UPDATE proof_fit.assessment_feedback SET member_id=member_id")
 
     def test_concurrent_alternating_tenant_requests(self):
         # Concurrent real DB-backed requests must not bleed transaction scope.
