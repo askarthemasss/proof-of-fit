@@ -14,6 +14,7 @@ from test_workspace_pg import test_bin
 class HostedBootstrapTests(unittest.TestCase):
     def test_dedicated_database_owner_runtime_and_no_reinitialization(self):
         import psycopg
+        from psycopg import sql
         from psycopg.conninfo import make_conninfo
         from app.hosting_policy import HostingPolicy
         from app.workspace_store import WorkspaceStore
@@ -43,9 +44,17 @@ class HostedBootstrapTests(unittest.TestCase):
             try:
                 # A real local PG cluster exercises SQL and roles. Hosted transport
                 # TLS itself is separately validated by policy and deployment smoke.
-                admin = make_conninfo(host="127.0.0.1", port=port, dbname="postgres",
+                super_admin = make_conninfo(host="127.0.0.1", port=port, dbname="postgres",
                                       user="postgres", password=admin_password)
-                runtime = make_conninfo(host="127.0.0.1", port=port, dbname="postgres",
+                # Emulate a managed project owner: no PostgreSQL superuser
+                # privileges, but dedicated database ownership and CREATEROLE.
+                operator_password = token_urlsafe(32)
+                with psycopg.connect(super_admin, autocommit=True) as con, con.cursor() as cur:
+                    cur.execute(sql.SQL("CREATE ROLE managed_admin LOGIN NOSUPERUSER CREATEROLE CREATEDB PASSWORD {}").format(sql.Literal(operator_password)))
+                    cur.execute("CREATE DATABASE dedicated_fit OWNER managed_admin")
+                admin = make_conninfo(host="127.0.0.1", port=port, dbname="dedicated_fit",
+                                      user="managed_admin", password=operator_password)
+                runtime = make_conninfo(host="127.0.0.1", port=port, dbname="dedicated_fit",
                                         user="proof_fit_runtime", password=app_password)
                 with psycopg.connect(admin) as connection:
                     bootstrap(connection, app_password)

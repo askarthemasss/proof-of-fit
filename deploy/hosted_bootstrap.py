@@ -63,7 +63,7 @@ def bootstrap(connection, runtime_password: str, migrations: Path = ROOT / "migr
         admin, database = cur.fetchone()
         cur.execute("CREATE ROLE proof_fit_owner NOLOGIN NOSUPERUSER NOCREATEDB CREATEROLE NOBYPASSRLS")
         # PostgreSQL >=16 role creator may need explicit SET membership.
-        cur.execute(sql.SQL("GRANT proof_fit_owner TO {} WITH SET TRUE").format(sql.Identifier(admin)))
+        cur.execute(sql.SQL("GRANT proof_fit_owner TO {} WITH INHERIT TRUE, SET TRUE").format(sql.Identifier(admin)))
         cur.execute(sql.SQL("GRANT CREATE ON DATABASE {} TO proof_fit_owner").format(sql.Identifier(database)))
         cur.execute("SET LOCAL ROLE proof_fit_owner")
         for migration in files:
