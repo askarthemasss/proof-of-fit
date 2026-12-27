@@ -26,6 +26,8 @@ async def lifespan(app):
         store.validate_role()
         from .agent_runtime import validate_agent_role
         validate_agent_role(store)
+        from .memory_store import validate_memory_role
+        validate_memory_role(store)
         app.state.workspace = store
         model_dir = environ.get("PROOF_FIT_MODEL_DIR")
         if model_dir:
@@ -53,6 +55,8 @@ async def local_security(request: Request, call_next):
     return response
 
 app.include_router(workspace_router)
+from .memory_api import router as memory_router
+app.include_router(memory_router)
 if find_spec("psycopg") and find_spec("mcp"):
     from .agent_api import router as agent_router
     app.include_router(agent_router)
