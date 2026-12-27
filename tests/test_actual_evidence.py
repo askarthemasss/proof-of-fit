@@ -17,6 +17,11 @@ class ActualEvidence(unittest.TestCase):
         self.assertEqual(rec["status"],"FAILED")
         self.report["receipts"][8]=seal({**rec,"status":"VERIFIED"})
         with self.assertRaises(ValueError):verified_report(seal(self.report))
+    def test_resealed_unrelated_requirement_claim_rejected(self):
+        rec=self.report["receipts"][0]
+        self.report["receipts"][0]=seal({**rec,"requirement":"An unrelated feature not tested by this observation"})
+        with self.assertRaisesRegex(ValueError,"requirement spec mismatch"):
+            verified_report(seal(self.report))
     def test_resealed_fake_hmac_rejected(self):
         rec=self.report["receipts"][7]
         event=rec["observations"][-1]

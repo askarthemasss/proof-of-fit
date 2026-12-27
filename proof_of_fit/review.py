@@ -15,7 +15,7 @@ def verified_report(report):
     if len(rcpts)!=len(reqs):raise ValueError("requirement count mismatch")
     for rec,req in zip(rcpts,reqs,strict=True):
         if not validate_seal(rec):raise ValueError("receipt digest mismatch")
-        if rec["requirement_id"]!=req["id"] or rec["requirement_sha256"]!=digest(req):raise ValueError("requirement spec mismatch")
+        if rec["requirement_id"]!=req["id"] or rec["requirement_sha256"]!=digest(req) or rec["requirement"]!=req["requirement"]:raise ValueError("requirement spec mismatch")
         if any(rec[f]!=ctx[f] for f in ("candidate","run_id","binary_sha256","config_sha256","approval_sha256")):raise ValueError("context mismatch")
         if any(not validate_seal(e) for e in rec["observations"]):raise ValueError("observation hash mismatch")
         if rec["citations"]!=[report["sources"][s] for s in req["sources"] if s in report["sources"]]:raise ValueError("citation mismatch")
