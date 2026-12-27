@@ -26,11 +26,11 @@ def request_operation(request: Request) -> Operation | None:
         return Operation.CORPUS_INGEST
     if path=="/api/workspace/search":
         return Operation.CORPUS_SEARCH
-    if re.fullmatch(r"/api/workspace/documents/[0-9a-fA-F-]{36}/embed",path):
+    if re.fullmatch(r"/api/workspace/documents/[^/]+/embed",path):
         return Operation.DOCUMENT_EMBED
     if path=="/api/workspace/agent-runs":
         return Operation.AGENT_RUN
-    if re.fullmatch(r"/api/workspace/agent-runs/[0-9a-fA-F-]{36}/approve",path):
+    if re.fullmatch(r"/api/workspace/agent-runs/[^/]+/approve",path):
         return Operation.AGENT_APPROVE
     return None
 

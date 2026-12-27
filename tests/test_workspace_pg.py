@@ -141,6 +141,32 @@ class WorkspacePostgresTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/workspace/search",headers={**h,"Origin":"https://hostile.example.invalid"},json=body).status_code,403)
         self.assertEqual(self.client.get("/api/workspace/metrics",headers=h).json()["event_count"],before)
 
+    def test_admission_covers_uuid_route_spellings(self):
+        # Pydantic UUID also accepts compact hexadecimal identifiers. The
+        # admission boundary must match route shape, not one UUID spelling.
+        import psycopg
+        from app.workspace_admin import create_tenant
+        from app.workspace_store import WorkspaceStore
+        from app.rate_control import reserve_operation, LIMITS_PER_MINUTE
+        from app.observability import Operation
+        with psycopg.connect(self.admin) as conn:
+            principal=create_tenant(conn,"UUID spelling fixture","Operator")
+        for operation,target,body in (
+            (Operation.DOCUMENT_EMBED,"/api/workspace/documents/"+uuid4().hex+"/embed",None),
+            (Operation.AGENT_APPROVE,"/api/workspace/agent-runs/"+uuid4().hex+"/approve",{"effect_sha256":"0"*64}),
+        ):
+            with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,identity):
+                self.assertTrue(reserve_operation(cursor,identity,operation))
+                cursor.execute("UPDATE proof_fit.rate_limit SET hits=%s,bucket_start=date_trunc('minute',statement_timestamp()) WHERE operation=%s",
+                               (LIMITS_PER_MINUTE[operation],operation.value))
+            response=self.client.post(target,headers=self.auth(principal),**({"json":body} if body is not None else {}))
+            if response.status_code!=429:
+                with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,_):
+                    cursor.execute("UPDATE proof_fit.rate_limit SET hits=%s,bucket_start=date_trunc('minute',statement_timestamp()) WHERE operation=%s",
+                                   (LIMITS_PER_MINUTE[operation],operation.value))
+                response=self.client.post(target,headers=self.auth(principal),**({"json":body} if body is not None else {}))
+            self.assertEqual(response.status_code,429,response.text)
+
     def test_anonymous_invalid_credentials_and_owner_role(self):
         from app.workspace_store import WorkspaceStore
         self.assertEqual(self.client.get("/api/workspace/me").status_code,401)
