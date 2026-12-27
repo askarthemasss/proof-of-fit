@@ -30,6 +30,7 @@ export class Workspace {
   agentCredential():string {return this.token;}
   readonly expireAgentSession=()=>{this.logout();this.status.set('Access expired or was revoked. Sign in again.');};
   private generation = 0;
+  private searchEpoch = 0;
   readonly principal = signal<Principal|null>(null);
   readonly metrics = signal<WorkspaceMetrics|null>(null);
   readonly assessments = signal<AssessmentSummary[]>([]);
@@ -233,14 +234,30 @@ export class Workspace {
     finally{if(g===this.generation)this.busy.set(false);}
   }
 
-  setSearchMode(value:string):void {
-    if(this.modes().includes(value as RetrievalMode))this.searchMode.set(value as RetrievalMode);
+  private invalidateCorpusResults():void {
+    ++this.searchEpoch;
+    if(this.searched())this.status.set('Corpus query, version or mode changed. Search again.');
     this.hits.set([]);this.searched.set(false);
+  }
+
+  setSourceVersion(value:string):void {
+    if(value!==this.sourceVersion()){this.sourceVersion.set(value);this.invalidateCorpusResults();}
+  }
+
+  setSearchQuery(value:string):void {
+    if(value!==this.searchQuery()){this.searchQuery.set(value);this.invalidateCorpusResults();}
+  }
+
+  setSearchMode(value:string):void {
+    if(this.modes().includes(value as RetrievalMode)&&value!==this.searchMode()){
+      this.searchMode.set(value as RetrievalMode);this.invalidateCorpusResults();
+    }
   }
 
   async search():Promise<void> {
     if(!this.token||this.busy()||!this.searchQuery().trim()||!this.sourceVersion().trim())return;
     const g=this.generation;
+    const epoch=this.searchEpoch;
     this.busy.set(true);
     this.hits.set([]);
     this.searched.set(false);
@@ -249,11 +266,14 @@ export class Workspace {
         query:this.searchQuery().trim(),source_version:this.sourceVersion().trim(),limit:5,mode:this.searchMode()
       });
       if(g!==this.generation)return;
+      if(epoch!==this.searchEpoch){this.status.set('Corpus query, version or mode changed. Search again.');return;}
       this.hits.set(hits);
       this.searched.set(true);
       this.status.set(hits.length?`${hits[0].retrieval_mode} retrieval results from your versioned corpus.`:'No matching source chunks in this version.');
     } catch(error){if(g===this.generation){
-      if(error instanceof ApiError&&error.status===409)this.status.set('Semantic corpus incomplete or too large. Embed existing documents or choose lexical search.');
+      if(error instanceof ApiError&&error.status===401)this.failure(error);
+      else if(epoch!==this.searchEpoch)this.status.set('Corpus query, version or mode changed. Search again.');
+      else if(error instanceof ApiError&&error.status===409)this.status.set('Semantic corpus incomplete or too large. Embed existing documents or choose lexical search.');
       else this.failure(error);
     }}
     finally {if(g===this.generation)this.busy.set(false);}

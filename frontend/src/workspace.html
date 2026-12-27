@@ -40,7 +40,7 @@
           <label for="doc-url">HTTPS citation URL</label>
           <input id="doc-url" type="url" maxlength="2048" placeholder="https://example.invalid/docs" [value]="sourceUrl()" (input)="sourceUrl.set($any($event.target).value)">
           <label for="doc-version">Source version</label>
-          <input id="doc-version" maxlength="80" [value]="sourceVersion()" (input)="sourceVersion.set($any($event.target).value)">
+          <input id="doc-version" maxlength="80" [value]="sourceVersion()" (input)="setSourceVersion($any($event.target).value)">
           <label for="doc-text">Source plain text (no secrets or personal data)</label>
           <textarea id="doc-text" rows="5" maxlength="65536" [value]="sourceText()" (input)="sourceText.set($any($event.target).value)"></textarea>
           <button class="primary" [disabled]="busy()||!documentTitle().trim()||!sourceUrl().trim()||!sourceVersion().trim()||!sourceText().trim()" (click)="ingest()">Index source</button>
@@ -52,7 +52,7 @@
           </select>
           @if(!modes().includes('semantic')){<p>Local semantic models are disabled. Lexical search remains available.</p>}
           <label for="search-query">{{searchMode()==='lexical'?'Lexical query (uses the selected source version)':'Semantic query (uses the selected source version)'}}</label>
-          <input id="search-query" maxlength="250" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)">
+          <input id="search-query" maxlength="250" [value]="searchQuery()" (input)="setSearchQuery($any($event.target).value)">
           <button class="primary" [disabled]="busy()||!searchQuery().trim()||!sourceVersion().trim()" (click)="search()">Search corpus</button>
           <div class="section-title"><h3>Indexed documents</h3><button class="secondary" [disabled]="busy()" (click)="refreshDocuments()">Refresh documents</button></div>
           @if(modes().includes('semantic')){<button class="secondary" [disabled]="busy()||!sourceVersion().trim()" (click)="loadVersionDocuments()">Load version documents</button>}

@@ -229,7 +229,7 @@ The reranker did **not** improve MRR over semantic-only on this deck; no univers
 
 ## P2: versioned lexical retrieval foundation
 
-In the authenticated workspace, enter a document title, HTTPS citation URL, source version, and manually supplied plain text. Click **Index source**, then enter a lexical query and click **Search corpus**. The source version filters the search; use the same exact version label. Alternatively:
+In the authenticated workspace, enter a document title, HTTPS citation URL, source version, and manually supplied plain text. Click **Index source**, then enter a lexical query and click **Search corpus**. The source version filters the search; use the same exact version label. Changing the query, version or retrieval mode clears prior evidence and discards delayed responses before they can populate the next selection or memory source picker. Alternatively:
 
 ```json
 {"title":"Integration pagination fixture","source_url":"https://docs.example.invalid/fixture","source_version":"v1","text":"Pagination uses page and limit parameters."}
