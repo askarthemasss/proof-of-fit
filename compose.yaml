@@ -24,7 +24,7 @@ services:
   app:
     build: .
     image: proof-of-fit-local:workspace
-    entrypoint: ["/bin/sh", "-ec", "export PROOF_FIT_DATABASE_URL=\"$(cat /run/secrets/runtime_dsn)\"; exec uvicorn app.main:app --host 0.0.0.0 --port 8765 --no-proxy-headers --no-access-log"]
+    entrypoint: ["/bin/sh", "-ec", "dsn=\"$$(cat /run/secrets/runtime_dsn)\"; test -n \"$$dsn\"; export PROOF_FIT_DATABASE_URL=\"$$dsn\"; exec uvicorn app.main:app --host 0.0.0.0 --port 8765 --no-proxy-headers --no-access-log"]
     command: []
     secrets:
       - runtime_dsn
@@ -43,7 +43,7 @@ services:
   admin:
     profiles: [tools]
     image: proof-of-fit-local:workspace
-    entrypoint: ["/bin/sh", "-ec", "export PROOF_FIT_ADMIN_DATABASE_URL=\"$(cat /run/secrets/admin_dsn)\"; exec python -m app.workspace_admin \"$@\"", "--"]
+    entrypoint: ["/bin/sh", "-ec", "dsn=\"$$(cat /run/secrets/admin_dsn)\"; test -n \"$$dsn\"; export PROOF_FIT_ADMIN_DATABASE_URL=\"$$dsn\"; exec python -m app.workspace_admin \"$$@\"", "--"]
     command: ["--help"]
     secrets:
       - admin_dsn
