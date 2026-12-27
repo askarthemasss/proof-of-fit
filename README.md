@@ -78,7 +78,8 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
 | Observability and admission | Member-scoped append-only PostgreSQL trace events; measured latency and explicit usage coverage; atomic member rate limits; opt-in bounded structured-output library |
-| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, LLM-driven planning and policy-approved agent memory integration, hosted worker scheduler, OpenTelemetry, production auth and deployment |
+| Optional offline evaluation | Actual Qwen2.5 1.5B GGUF via local llama.cpp, frozen synthetic claims, strict structured outputs, independent citation checks and measured advisory quality gate; model failed, no web activation |
+| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader held-out evals and authoritative LLM-as-a-judge, production provider/model adapters, LLM-driven planning and policy-approved agent memory integration, hosted worker scheduler, OpenTelemetry, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -281,7 +282,7 @@ Durably recorded tool attempts include actual measured latency, outcome and SHA-
 
 ## P5: local execution observability and model controls
 
-See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. No generated answer, LLM-as-judge or public hosting is claimed.
+See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. No generated answer, authoritative LLM judge or public hosting is claimed. P9 below separately evaluates a real local LLM without enabling it in the app.
 
 ## Deployment and operational posture
 
@@ -369,6 +370,17 @@ Memory summaries are <=600 characters and <=1,200 UTF-8 bytes; at most 100 activ
 The explicit consent gate rejects unchecked/forged consent, extra fields, raw oversize text and conservative sensitive-looking patterns (emails, URL text, long numeric and token-like strings, obvious credential assignments). **This is not comprehensive PII detection or anonymization**; names and context can evade pattern checks. Use appropriate non-sensitive synthetic/approved summaries. Instruction-like text is rendered inert and passed to the embedding-only model as data, not to a tool or generative agent. Owner forget deletes the active memory row and vector in PostgreSQL; it does not delete cited sources, prior run notes, exported copies or backups, and does not promise physical secure erasure. An explicit fresh request may save a new summary later. Tenant/operator DB administrative access remains a separate trust boundary.
 
 Verified with actual disposable PostgreSQL plus the pinned ONNX runtime: 4/4 model-enabled test methods (consent/disabled guards, failure rollback/direct RLS, summary-only actual embedding call and provenance, same-tenant member/cross-tenant isolation, idempotent save, vector recall, owner forget even when models disabled, concurrent 99→100 quota with only one embedding). Actual model-enabled Chromium workflow passed consent gating, deliberately lost committed save response recovery, vector retrieval, inert markup, owner persistence after sign-out/re-login and two-step forget, another tenant denial, responsive widths and no unexpected outbound or JavaScript errors. Additional regression gates use the existing local semantic CI. No learned user preferences, automatic document/PII retention, generated answer or production hosting claim.
+
+## P9: optional offline advisory LLM evaluation
+
+[Reproducible local LLM-as-a-judge experiment](docs/LOCAL_JUDGE_EVAL.md): actual Qwen2.5 1.5B Q4_K_M inference through llama.cpp, P5 bounded structured-output controls, and a frozen, human-authored 15-case synthetic answer key. **NO-GO for authoritative use**: 15/15 schema-valid, 14/15 citation-valid, 6/15 exact verdict and citations (40%), one critical false support. Median case latency 3.9 s, p95 26.1 s; recorded model usage 3,219 input / 340 output tokens, no paid provider calls. No infrastructure cost or customer quality claim.
+
+The checked-in [measured result](evidence/judge/qwen2.5-1.5b-q4_k_m.json) is verified offline in CI; real inference reruns are explicit, local-only and optional. See the linked graphical workflow and commands. The web app still relies on deterministic evidence and human approval; there is no production language-model activation, authoritative judgment, customer content submitted to a judge, or model weights committed.
+
+```sh
+python -B -m scripts.local_judge_eval verify
+python -B -m unittest discover -s tests -p test_local_judge_eval.py -v
+```
 
 ## Research history: Phase 0
 
