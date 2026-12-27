@@ -1,0 +1,84 @@
+# Proof-of-Fit Phase 0 — local, reproducible feasibility pilot
+
+A buyer or forward-deployed engineer needs to prove whether a candidate API satisfies specific integration requirements, not merely receive a confident summary of vendor documentation. This small local pilot binds exact requirements, provider version, source citations, approval scope, actual observations, and deterministic verdicts into replayable evidence. It is **not** an LLM, an autonomous tool runtime, or a production service.
+
+## Decision
+
+**GO for technical feasibility / conditional portfolio continuation. NO-GO for claims of a novel commercial product or measured human-effort improvement.**
+
+Both actual Gitea versions processed: Linux amd64 **1.23.8 and 1.24.6**, official release binaries validated against official SHA-256 sidecars and frozen digests. New disposable localhost SQLite instance per execution; no remote accounts. Forgejo release URL returned HTTP 429; no Forgejo executable or provider results claimed. The two targets are releases of one product, not a competing-vendor evaluation.
+
+| Outcome | Gitea 1.23.8 | Gitea 1.24.6 |
+|---|---:|---:|
+| Verified | 9 | 9 |
+| Failed buyer requirement | 1 | 1 |
+| Unknown | 2 | 2 |
+| Docs-only | 0 | 0 |
+| Frozen independent expectation agreement | 12/12 | 12/12 |
+| Informed manual worksheet baseline agreement | 12/12 | 12/12 |
+| Actual probe observations | 30 | 30 |
+| Actual setup observations | 18 | 18 |
+| Requirement rows with versioned citation reference | 11/12 | 11/12 |
+| Machine probe elapsed (excludes setup) | 2.686 s | 5.169 s |
+
+The **FAILED** buyer requirement was idempotency: two explicitly approved identical local issue creates using the same Idempotency-Key produced two *distinct persisted issue numbers*. This is a requirement mismatch, not a claim the provider promised idempotency or has a newly discovered defect. Both releases otherwise verified pagination, scope denial, exact labels, close/reopen state, absent-issue response, private isolation, authentic signed issue-open webhook, invalid-title rejection, and own-profile lookup. The request-count and exact issue-ID receipt evidence is in the two report files.
+
+R11 deliberately abstains because current SSH-signature documentation cannot be carried backward to pinned version families. R12 had no approved rollback-on-webhook-failure experiment. Neither is a negative claim about feature availability.
+
+The baseline is a strong local deterministic engineer worksheet consuming **the identical raw probe observations and source metadata** with independently coded controls; it achieves the same labels. This proves feasibility and correctness on defined cases, not time savings or superiority over Postman Agent Mode/APITestGenie. No human trial has been conducted; machine time is not operator effort. Do not extrapolate the small sample into production safety.
+
+### Actual evidence and initial failures
+
+- `evidence/run-3/gitea-*.json`: original actual runs, with 8 verified, 1 failed, 3 unknown each. R05 was initially classified unknown because the evaluator mistakenly required 200 for issue PATCH; both provider releases actually returned documented 201 on PATCH and independent subsequent GETs returned 200 with the expected states. Exact source tags confirm this.
+- `evidence/final/gitea-*.json`: corrected **offline re-adjudication** of R05 only, references original report/file digests, preserves original observations and all unaffected receipts. No API rerun is claimed.
+- `evidence/final/comparison.json`: offline validated agreement with independent frozen predictions and competent worksheet, counts and machine timing.
+- Previous attempts preserved: private unauthenticated version endpoint gave 403; initial setup credential had insufficient nested user scope; one initial setup transport timed out. Fixed fixture setup, not provider data, and reran fresh isolated sandboxes. The separate run-2 observation of 1.24.6 is included.
+- `independent-gold.json`: independent labels frozen before any requirement scenario invocation. `PREREGISTRATION.md` records control refinements and the post-run evaluator correction. Gold labels unchanged.
+
+### Reproduce (Linux x86_64, Bash, Python 3.12+)
+
+The committed evidence can be verified without network access or provider execution:
+
+```sh
+python3 -B -m unittest discover -s tests -v
+python3 -B -m proof_of_fit.review evidence/final/gitea-1.23.8.json evidence/final/gitea-1.24.6.json
+```
+
+To run the actual provider checks, use a disposable Linux environment with enough disk for the two official binary files (~218 MB total). These old versions must not be exposed publicly.
+
+```sh
+scripts/acquire.sh
+python3 -B -m proof_of_fit.runner --approve-sandbox --output evidence/reproduction
+python3 -B -m proof_of_fit.review evidence/reproduction/gitea-1.23.8.json evidence/reproduction/gitea-1.24.6.json
+```
+
+The explicit flag authorizes the predefined local fixture operations only. Rerun uses fresh fixture identities, new ports, temporary directories, and receipt digests. Binary digests are checked again at startup. Docs source snapshots are acquired from explicit URL lists, hashed for traceability; version-family documentation can change under the same URL, so compare the source hash before equating two runs. Source-code references use exact release tags and line links. Binaries, provider databases, logs containing credentials, raw token responses and downloaded source files are not distributed; the acquisition script fetches the authorized public originals.
+
+Reproduce the disclosed adjudication correction on saved original evidence without network:
+
+```sh
+python3 -B -m proof_of_fit.reclassify evidence/run-3/gitea-1.23.8.json evidence/run-3/gitea-1.24.6.json --output evidence/reclassified
+```
+
+## Safety and evidence scope
+
+- Fixed HTTP method/path allowlists and fixed mutation scenario list; explicit opt-in required. Target always a locally spawned binary on IPv4 loopback. No arbitrary endpoint, redirects, LLM-generated command or provider connector. Request/response capture is bounded; secrets removed from fixture payloads and token API responses omitted.
+- Temporary random account credentials and SQLite database, disabled SSH, registrations, mail and actions; webhook allowlist loopback only. Disposing the temp directory/process after use; no paid or real-account operations.
+- Digest-sealed observations bind candidate/run and requirement; report verifier independently recomputes deterministic verdicts and the worksheet comparison. SHA-256 seals detect accidental tampering/inconsistent verdicts only, not a fully forged report from someone who controls the local store. Future authentic receipts require secure signing/attestation and independently trusted runner identity.
+- Actual evidence retained only necessary sanitized response fields and SHA-256 of originally received bytes; it does not claim to contain full raw provider data or cryptographic attestation. Hook HMAC checked against raw bytes in the local receiver; stored verification facts and digest, not secret.
+- Offline tests cover unapproved writes, external paths, wrong scopes, malformed or missing observations, cross-run/cross-candidate evidence, false green status, mismatched idempotency key, invalid or missing webhook proof, secret-field redaction, and the Gitea 201 correction. Scope is the defined tests only.
+- No general AI/agent inference, MCP transport, tenant service, browser dashboard, deployed queue, cloud or live provider integration beyond the two local actual instances yet. Product roadmap is conditional; see [BUILD_PLAN.md](BUILD_PLAN.md).
+
+## Architecture, once validated
+
+Angular UI and authenticated MCP clients → FastAPI/Pydantic coordinator → version-aware retrieval, explicit approval and scoped runner → local approved API fixture. PostgreSQL/pgvector stores source/version/evidence and job leases; tracing and metrics expose observed rather than fabricated model quality, costs and latency.
+
+The narrow next hypothesis is not test-generation: a **portable evidence contract and version-change proof diff** that tracks buyer-specific requirements, clearly marks stale/unknown evidence and offers independently repeatable verification. Run a blind timed human/operator comparison against actual strong workflows (including Postman Agent Mode and APITestGenie, if available without unauthorized expenditure) before a standalone product recommendation. Target ≥25% reviewer-effort reduction with equal quality and zero unsupported greens in the defined suite. If not demonstrated, keep as portfolio case study or narrow further.
+
+### Sources
+
+- Gitea API version families: [1.23](https://docs.gitea.com/1.23/development/api-usage/), [1.24](https://docs.gitea.com/1.24/development/api-usage/).
+- Official [1.23 webhooks](https://docs.gitea.com/1.23/usage/webhooks/) and [1.24 webhooks](https://docs.gitea.com/1.24/usage/webhooks/).
+- Tagged issue handlers [v1.23.8](https://github.com/go-gitea/gitea/blob/v1.23.8/routers/api/v1/repo/issue.go#L756), [v1.24.6](https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756).
+- Tagged scopes/access routing [v1.23.8](https://github.com/go-gitea/gitea/blob/v1.23.8/routers/api/v1/api.go#L296), [v1.24.6](https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L319).
+- Competitors: [Postman Agent Mode](https://learning.postman.com/docs/use/agent-mode/overview), [APITestGenie paper](https://arxiv.org/abs/2604.02039), [replication code](https://github.com/Andrepereira2001/ApiTestGenie), [Qase](https://www.qase.io/ai-software-testing/). No vendor test or market superiority claims.
