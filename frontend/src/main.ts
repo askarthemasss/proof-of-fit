@@ -1,0 +1,143 @@
+import { Component, computed, signal } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+
+type Version = '1.23.8' | '1.24.6';
+type Principal = { tenant_name:string; display_name:string; tenant_id:string; member_id:string };
+type Scenario = { id:string; base:Version; description:string };
+type AssessmentSummary = { id:string; label:string; version:Version; scenario_id:string|null; created_at:string };
+type Row = { requirement_id:string; requirement:string; observed_status:string; simulated_status:string; stale:boolean; reason:string; receipt_sha256:string; citations:{id:string;url:string}[] };
+type Assessment = AssessmentSummary & { evidence:{candidate:string; simulation:boolean; live_verification:false; rows:Row[]} };
+
+class ApiError extends Error {
+  constructor(readonly status:number) { super('Request could not be confirmed'); }
+}
+
+@Component({
+  selector:'proof-workspace',
+  standalone:true,
+  templateUrl:'./workspace.html'
+})
+export class Workspace {
+  private token = '';
+  private generation = 0;
+  readonly principal = signal<Principal|null>(null);
+  readonly assessments = signal<AssessmentSummary[]>([]);
+  readonly selected = signal<Assessment|null>(null);
+  readonly scenarios = signal<Scenario[]>([]);
+  readonly version = signal<Version>('1.23.8');
+  readonly scenario = signal('');
+  readonly label = signal('');
+  readonly busy = signal(false);
+  readonly status = signal('');
+  readonly availableScenarios = computed(() => this.scenarios().filter(s => s.base === this.version()));
+
+  private async request<T>(path:string, token:string, body?:object):Promise<T> {
+    const response = await fetch('/api/workspace/' + path, {
+      cache:'no-store', credentials:'omit', redirect:'error',
+      method:body ? 'POST' : 'GET',
+      headers:{Authorization:'Bearer '+token,...(body ? {'Content-Type':'application/json'} : {})},
+      ...(body ? {body:JSON.stringify(body)} : {})
+    });
+    if (!response.ok) throw new ApiError(response.status);
+    return await response.json() as T;
+  }
+
+  async login(field:HTMLInputElement):Promise<void> {
+    const offered = field.value.trim();
+    field.value='';
+    const generation = ++this.generation;
+    this.reset();
+    this.busy.set(true);
+    try {
+      const principal = await this.request<Principal>('me',offered);
+      const entries = await this.request<AssessmentSummary[]>('assessments',offered);
+      const fixtureResponse = await fetch('/api/scenarios',{cache:'no-store',credentials:'omit',redirect:'error'});
+      if (!fixtureResponse.ok) throw new ApiError(fixtureResponse.status);
+      const scenarios = await fixtureResponse.json() as Scenario[];
+      if (generation !== this.generation) return;
+      this.token = offered;
+      this.principal.set(principal);
+      this.assessments.set(entries);
+      this.scenarios.set(scenarios);
+      this.status.set('Workspace opened.');
+    } catch (error) {
+      if (generation !== this.generation) return;
+      this.status.set(error instanceof ApiError && error.status===401 ? 'Invalid, expired or revoked token.' : 'Workspace unavailable. Check the local server.');
+    } finally {
+      if (generation===this.generation) this.busy.set(false);
+    }
+  }
+  private reset():void {
+    this.token='';
+    this.principal.set(null);
+    this.assessments.set([]);
+    this.selected.set(null);
+    this.scenarios.set([]);
+    this.label.set('');
+    this.scenario.set('');
+    this.version.set('1.23.8');
+    this.status.set('');
+    this.busy.set(false);
+  }
+  logout():void {
+    ++this.generation;
+    this.reset();
+    this.status.set('Signed out. Token cleared from this page.');
+  }
+  setVersion(value:string):void {
+    if (value==='1.23.8'||value==='1.24.6') { this.version.set(value); this.scenario.set(''); }
+  }
+
+  private failure(error:unknown, write=false):void {
+    if (error instanceof ApiError && error.status===401) {
+      this.logout();
+      this.status.set('Access expired or was revoked. Sign in again.');
+    } else if (write) {
+      this.status.set('Save was not confirmed. Refresh the list before trying again.');
+    } else {
+      this.status.set('Could not load results. Try refreshing the list.');
+    }
+  }
+
+  async reload():Promise<void> {
+    if (!this.token || this.busy()) return;
+    const g=this.generation;
+    this.busy.set(true);
+    try {
+      const data=await this.request<AssessmentSummary[]>('assessments',this.token);
+      if(g===this.generation) {this.assessments.set(data);this.status.set('Assessment list refreshed.');}
+    } catch (error) {if(g===this.generation)this.failure(error);}
+    finally {if(g===this.generation)this.busy.set(false);}
+  }
+
+  async save():Promise<void> {
+    if (!this.token || this.busy() || !this.label().trim()) return;
+    const g=this.generation;
+    this.busy.set(true);
+    this.status.set('');
+    try {
+      const item=await this.request<Assessment>('assessments',this.token,{
+        label:this.label().trim(),version:this.version(),scenario_id:this.scenario()||null
+      });
+      if(g!==this.generation)return;
+      this.selected.set(item);
+      this.assessments.update(items=>[item,...items.filter(i=>i.id!==item.id)].slice(0,100));
+      this.label.set('');
+      this.status.set('Saved historical assessment; no live verification was performed.');
+    } catch(error) {if(g===this.generation)this.failure(error,true);}
+    finally {if(g===this.generation)this.busy.set(false);}
+  }
+
+  async inspect(id:string):Promise<void> {
+    if(!this.token||this.busy())return;
+    const g=this.generation;
+    this.busy.set(true);
+    try {
+      const entry=await this.request<Assessment>('assessments/'+encodeURIComponent(id),this.token);
+      if(g===this.generation){this.selected.set(entry);this.status.set('Saved historical evidence loaded.');}
+    } catch(error){if(g===this.generation)this.failure(error);}
+    finally {if(g===this.generation)this.busy.set(false);}
+  }
+}
+
+bootstrapApplication(Workspace).catch(()=>{document.body.textContent='Workspace failed to initialize.';});
