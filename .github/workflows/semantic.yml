@@ -31,7 +31,9 @@ jobs:
       - name: Actual tenant-scoped semantic and hybrid evaluation
         env:
           PROOF_FIT_MODEL_DIR: ${{ github.workspace }}/.models
-        run: python -B -m unittest discover -s tests -p test_semantic_pg.py -v
+        run: |
+          python -B -m unittest discover -s tests -p test_semantic_pg.py -v
+          python -B -m unittest discover -s tests -p test_memory_pg.py -v
       - name: Build Angular for actual model-enabled browser smoke
         working-directory: frontend
         run: |
