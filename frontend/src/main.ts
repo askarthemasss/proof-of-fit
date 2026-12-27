@@ -196,6 +196,23 @@ export class Workspace {
     finally {if(g===this.generation)this.busy.set(false);}
   }
 
+  async loadVersionDocuments():Promise<void> {
+    if(!this.token||this.busy()||!this.sourceVersion().trim())return;
+    const g=this.generation;
+    const version=this.sourceVersion().trim();
+    this.busy.set(true);
+    try {
+      const docs=await this.request<DocumentSummary[]>('documents?source_version='+encodeURIComponent(version),this.token);
+      if(g===this.generation){
+        this.documents.set(docs);
+        this.status.set(`Loaded ${docs.length} documents for the selected version, including older sources.`);
+      }
+    } catch(error){if(g===this.generation){
+      if(error instanceof ApiError&&error.status===409)this.status.set('Version exceeds the 512-document bound. Choose a smaller version or use lexical search.');
+      else this.failure(error);
+    }} finally{if(g===this.generation)this.busy.set(false);}
+  }
+
   async embedDocument(id:string):Promise<void> {
     if(!this.token||this.busy()||!this.modes().includes('semantic'))return;
     const g=this.generation;

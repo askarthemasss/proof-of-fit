@@ -58,6 +58,33 @@ class SemanticPGTests(TestCase):
                 cursor.execute("INSERT INTO proof_fit.source_embedding VALUES (%s,%s,0,%s,%s)",
                                (self.a[0],doc["id"],MODEL_ID,[0.1]*384))
 
+    def test_older_version_documents_reachable_without_cross_tenant_leakage(self):
+        from app.workspace_store import WorkspaceStore
+        version="older-v1"
+        docs=[uuid4() for _ in range(101)]
+        with WorkspaceStore(self.fixture.dsn).scoped(self.a[2]) as (cursor,principal):
+            cursor.executemany("""INSERT INTO proof_fit.source_document
+                (id,tenant_id,created_by,title,source_url,source_version,content_sha256,chunk_count,created_at)
+                VALUES (%s,%s,%s,'Legacy fixture','https://example.invalid/fixture',%s,%s,1,statement_timestamp()-make_interval(secs=>%s))""",
+                [(d,principal["tenant_id"],principal["member_id"],version,digest("legacy"),1000-i) for i,d in enumerate(docs)])
+            cursor.executemany("""INSERT INTO proof_fit.source_chunk
+                (tenant_id,document_id,ordinal,start_offset,end_offset,text,content_sha256)
+                VALUES (%s,%s,0,0,6,'legacy',%s)""",
+                [(principal["tenant_id"],d,digest("legacy")) for d in docs])
+        path="/api/workspace/documents"
+        recent=self.client.get(path,headers=self.auth(self.a)).json()
+        self.assertNotIn(str(docs[0]),{r["id"] for r in recent})
+        scoped=self.client.get(path,params={"source_version":version},headers=self.auth(self.a))
+        self.assertEqual(scoped.status_code,200)
+        self.assertEqual({r["id"] for r in scoped.json()},{str(d) for d in docs})
+        self.assertEqual(self.client.get(path,params={"source_version":version},headers=self.auth(self.b)).json(),[])
+        self.assertEqual(self.client.get(path,params=[("source_version",version),("source_version","other")],headers=self.auth(self.a)).status_code,422)
+        self.assertEqual(self.client.get(path,params={"source_version":"x"*81},headers=self.auth(self.a)).status_code,422)
+        if os.environ.get("PROOF_FIT_MODEL_DIR"):
+            endpoint=f"/api/workspace/documents/{docs[0]}/embed"
+            self.assertEqual(self.client.post(endpoint,headers=self.auth(self.a)).json()["embedded_chunks"],1)
+            self.assertEqual(self.client.post(endpoint,headers=self.auth(self.b)).status_code,404)
+
     def test_overlimit_version_rejects_before_model_execution(self):
         # Stored fixture only; sentinel never runs inference. This is a bound test, not quality evidence.
         from app.workspace_store import WorkspaceStore
@@ -78,6 +105,7 @@ class SemanticPGTests(TestCase):
             result=self.search("bound",version,"hybrid")
             self.assertEqual(result.status_code,409)
             self.assertIn("512 chunks",result.json()["detail"])
+            self.assertEqual(self.client.get("/api/workspace/documents",params={"source_version":version},headers=self.auth(self.a)).status_code,409)
             sentinel.embed.assert_not_called()
             sentinel.rerank.assert_not_called()
             self.assertEqual(self.search("bound",version,"hybrid",self.b).json(),[])

@@ -47,14 +47,15 @@
         </div>
         <div>
           <label for="retrieval-mode">Retrieval mode</label>
-          <select id="retrieval-mode" [value]="searchMode()" (change)="setSearchMode($any($event.target).value)">
+          <select id="retrieval-mode" [disabled]="busy()" [value]="searchMode()" (change)="setSearchMode($any($event.target).value)">
             @for(mode of modes();track mode){<option [value]="mode">{{mode}}</option>}
           </select>
           @if(!modes().includes('semantic')){<p>Local semantic models are disabled. Lexical search remains available.</p>}
           <label for="search-query">{{searchMode()==='lexical'?'Lexical query (uses the selected source version)':'Semantic query (uses the selected source version)'}}</label>
           <input id="search-query" maxlength="250" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)">
           <button class="primary" [disabled]="busy()||!searchQuery().trim()||!sourceVersion().trim()" (click)="search()">Search corpus</button>
-          <div class="section-title"><h3>Recent indexed documents</h3><button class="secondary" [disabled]="busy()" (click)="refreshDocuments()">Refresh documents</button></div>
+          <div class="section-title"><h3>Indexed documents</h3><button class="secondary" [disabled]="busy()" (click)="refreshDocuments()">Refresh documents</button></div>
+          @if(modes().includes('semantic')){<button class="secondary" [disabled]="busy()||!sourceVersion().trim()" (click)="loadVersionDocuments()">Load version documents</button>}
           @if(!documents().length){<p>No documents indexed for this tenant.</p>}
           @for(doc of documents();track doc.id){<div class="doc-entry"><strong>{{doc.title}}</strong><small>{{doc.source_version}} · {{doc.chunk_count}} chunks</small><small class="hash">{{doc.content_sha256}}</small>@if(modes().includes('semantic')){<button class="secondary" [disabled]="busy()" (click)="embedDocument(doc.id)">Embed existing source</button>}</div>}
         </div>

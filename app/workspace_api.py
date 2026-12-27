@@ -102,7 +102,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 from starlette.requests import ClientDisconnect
 from .retrieval import (
-    DocumentCreate, DocumentSummary, SearchRequest, SearchHit, MAX_BODY_BYTES,
+    DocumentCreate, DocumentSummary, SearchRequest, SearchHit, MAX_BODY_BYTES, MAX_VERSION_CHUNKS, valid_text,
     get_document, insert_document, list_documents, lexical_search,
 )
 
@@ -154,7 +154,21 @@ async def create_document(request: Request):
 @router.get("/documents",response_model=list[DocumentSummary])
 def documents(request: Request):
     with authorized(request) as (_,cursor,_):
-        return [DocumentSummary(**row) for row in list_documents(cursor)]
+        versions=request.query_params.getlist("source_version")
+        if len(versions)>1:
+            raise HTTPException(422,"Specify one source version")
+        version=versions[0] if versions else None
+        if version is not None:
+            try:
+                valid_text(version)
+                if not 1<=len(version)<=80 or version!=version.strip():
+                    raise ValueError
+            except ValueError:
+                raise HTTPException(422,"Invalid source version") from None
+        rows=list_documents(cursor,version)
+        if version is not None and len(rows)>MAX_VERSION_CHUNKS:
+            raise HTTPException(409,"Version exceeds bounded document listing (512 documents)")
+        return [DocumentSummary(**row) for row in rows]
 
 @router.get("/documents/{document_id}",response_model=DocumentSummary)
 def document_detail(request: Request,document_id: UUID):

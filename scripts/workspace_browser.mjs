@@ -52,6 +52,10 @@ try {
   assert.match(await page.locator('.retrieval-hit').innerText(),/https:\/\/docs\.example\.invalid\/fixture/);
   assert.equal(await page.locator('.retrieval-hit script').count(),0);
   if (process.env.PROOF_FIT_MODEL_DIR) {
+    await page.getByRole('button',{name:'Load version documents'}).click();
+    await page.getByText('Loaded 1 documents for the selected version, including older sources.').waitFor();
+    await page.getByRole('button',{name:'Embed existing source'}).click();
+    await page.getByText('Local model index verified: 1 chunks.').waitFor();
     await page.getByLabel('Retrieval mode').selectOption('hybrid');
     await page.getByLabel('Semantic query (uses the selected source version)').fill('chunkproof');
     await page.getByRole('button',{name:'Search corpus'}).click();

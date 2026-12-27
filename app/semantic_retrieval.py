@@ -2,7 +2,7 @@
 from math import isfinite, sqrt
 from .semantic_models import MODEL_ID, RERANK_ID, ModelUnavailable
 
-MAX_VERSION_CHUNKS=512
+from .retrieval import MAX_VERSION_CHUNKS
 MAX_CANDIDATES=20
 COSINE_FLOOR=0.24 # heuristic, not a calibrated answer probability
 
