@@ -7,7 +7,7 @@
 ![Database](https://img.shields.io/badge/PostgreSQL-Tested%2016.2-4169E1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> The current MVP validates, replays and saves archived evidence from actual isolated API experiments. It is **local only**: no public service, external provider calls, model inference, or commercial superiority claim. Historical verified results never imply current service verification.
+> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical retrieval. It is **local only**: no public service, external provider calls, model inference, or commercial superiority claim. Historical verified results never imply current service verification.
 
 ## Architecture at a glance
 
@@ -23,6 +23,10 @@ flowchart LR
   F -->|Hash credential + scoped transaction| A[PostgreSQL auth lookup]
   A -->|Tenant and member| S[Assessment store]
   S --> P[(PostgreSQL forced row-level security)]
+  F -->|Bounded plain text| I[Deterministic source chunking]
+  I --> P
+  F -->|Tenant + version lexical search| L[PostgreSQL tsvector + GIN]
+  L --> P
   O[Local operator CLI] -->|Admin connection only| A
   G[Offline approved fixture runner] --> D
   style P fill:#305580,color:#fff
@@ -41,12 +45,13 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | --- | --- |
 | Web UI | Angular 22.3.4, strict TypeScript, responsive CSS and signals; legacy read-only archive explorer remains available |
 | API | FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1; structured historical matrix and scoped assessment endpoints |
-| Persistence | PostgreSQL SQL migration, psycopg 3.3.11, JSONB snapshots and forced RLS |
+| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk tables |
+| Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations |
 | Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
-| Planned (not implemented) | Hybrid RAG + pgvector, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, model evals/metrics, production auth and deployment |
+| Planned (not implemented) | Embeddings, hybrid RAG + pgvector, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, model evals/metrics, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -82,7 +87,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply `migrations/0001_workspace.sql` exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql`. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply the migrations in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql` and `psql -v ON_ERROR_STOP=1 -1 -f migrations/0002_document_retrieval.sql`. Existing P1 test databases with migration 0001 already applied need only 0002. The app refuses startup with missing forced RLS on retrieval tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -113,8 +118,28 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | GET | /api/workspace/assessments | Bearer | Latest 100 tenant-owned assessments |
 | POST | /api/workspace/assessments | Bearer | Save a server-computed historical snapshot |
 | GET | /api/workspace/assessments/{uuid} | Bearer | Tenant-scoped historical assessment; absent/other-tenant returns 404 |
+| POST | /api/workspace/documents | Bearer | Ingest one manually supplied versioned plain-text source |
+| GET | /api/workspace/documents | Bearer | Recent 100 tenant source metadata records |
+| GET | /api/workspace/documents/{uuid} | Bearer | Tenant source metadata; absent/other-tenant returns 404 |
+| POST | /api/workspace/search | Bearer | Version-filtered lexical ranked chunk results and attribution |
 
 POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401 on syntactically valid requests; invalid request bodies may return 422 before credential processing. Missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
+
+## P2: versioned lexical retrieval foundation
+
+In the authenticated workspace, enter a document title, HTTPS citation URL, source version, and manually supplied plain text. Click **Index source**, then enter a lexical query and click **Search corpus**. The source version filters the search; use the same exact version label. Alternatively:
+
+```json
+{"title":"Integration pagination fixture","source_url":"https://docs.example.invalid/fixture","source_version":"v1","text":"Pagination uses page and limit parameters."}
+```
+
+POST this body to `/api/workspace/documents`, then POST `{"query":"page limit","source_version":"v1","limit":5}` to `/api/workspace/search` with the same workspace bearer credential. Results contain document and chunk SHA-256, exact zero-based Unicode character offsets (end exclusive), chunk ordinal, source version, supplied citation URL and excerpt. The service never fetches citation URLs, local files, or executes source instructions. A supplied citation is attribution metadata, not verified source ownership or content from that URL.
+
+Text is limited to 65,536 UTF-8 bytes, JSON request bodies stream-limited to 420,000 bytes for ingestion / 4,096 bytes for search, with plain HTTPS citation URLs (no userinfo, queries or fragments). Validation rejects NUL and invalid metadata without echoing source text. Exact source slices are partitioned into at most 1,000 code points with 100-code-point overlap, preserving offsets and hashing source and chunks. PostgreSQL `plainto_tsquery('simple', ...)` + stored tsvector + GIN indexes + `ts_rank_cd` gives lexical ranked **chunks**, not semantic relevance, stemming, embeddings, reranking, or generated answers. Tenant and version boundaries, foreign keys and forced RLS enforce separate scoped documents/chunks; input cannot select tenant IDs. Angular renders source content as inert text. The local database holds submitted plaintext, so use synthetic or otherwise allowed non-sensitive source text only; PII handling/redaction, deletion/retention workflows and storage quotas are not implemented. Re-ingesting creates another document (no deduplication). Do not use real credentials, confidential documents or production deployment.
+
+### Frozen lexical evaluation
+
+[fixtures/retrieval-gold.json](fixtures/retrieval-gold.json) freezes six public synthetic engineering fixture texts, eight explicit relevant-document query sets and a no-answer control. The actual PostgreSQL integration test indexes the corpus, retrieves the top three chunks, deduplicates returned document titles, and calculates mean Recall@3 and MRR@3 compared with these fixed labels. Measured local result: 8/8 queries, Recall@3 **1.000**, MRR@3 **1.000**, no-answer query zero hits. This small deliberately controlled lexical fixture is not a held-out real-world RAG benchmark or model-quality claim. The complete source ingestion/hashes, cross-tenant known-ID/search denial, invalid URL, body-limit and inert-markup tests are part of existing CI.
 
 ### Test the project
 
