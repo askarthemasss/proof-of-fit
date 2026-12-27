@@ -1,0 +1,199 @@
+"""Real disposable PostgreSQL tests. Never connect to an existing database.
+
+Set PG_BIN_DIR to a local PostgreSQL installation's bin directory; otherwise use
+the optional pgserver test wheel. Password-protected loopback only; no production credentials.
+"""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import socket
+from secrets import token_urlsafe
+import tempfile
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from app.main import app
+
+def test_bin():
+    if os.environ.get("PG_BIN_DIR"):
+        return Path(os.environ["PG_BIN_DIR"])
+    spec = importlib.util.find_spec("pgserver")
+    if spec and spec.origin:
+        return Path(spec.origin).parent / "pginstall" / "bin"
+    return None
+
+@unittest.skipUnless(test_bin() and importlib.util.find_spec("psycopg"),"Install workspace dependencies and PostgreSQL test binaries")
+class WorkspacePostgresTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import psycopg
+        from app.workspace_admin import create_tenant
+        from app.workspace_store import WorkspaceStore
+        cls.temp = tempfile.TemporaryDirectory(prefix="pft-pg-")
+        cls.addClassCleanup(cls.temp.cleanup)
+        root = Path(cls.temp.name)
+        data = root / "db"
+        bin_dir = test_bin()
+        # Unique scratch directory, random localhost port, independent strong
+        # passwords and SCRAM; do not expose the fixture on other interfaces.
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1",0))
+            port = reserved.getsockname()[1]
+        admin_password, app_password = token_urlsafe(32), token_urlsafe(32)
+        pwfile = root/"pw"
+        pwfile.write_text(admin_password+"\n")
+        pwfile.chmod(0o600)
+        try:
+            subprocess.run([str(bin_dir/"initdb"),"-D",str(data),"-U","postgres","--auth=scram-sha-256",
+                            "--pwfile",str(pwfile),"--no-locale","--encoding=UTF8"],
+                           check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+        finally:
+            pwfile.unlink()
+        subprocess.run([str(bin_dir/"pg_ctl"),"-D",str(data),"-l",str(root/"server.log"),"-o",
+                        f"-c listen_addresses=127.0.0.1 -c unix_socket_directories='' -p {port}","-w","start"],
+                       check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+        cls.addClassCleanup(subprocess.run,[str(bin_dir/"pg_ctl"),"-D",str(data),"-m","fast","-w","stop"],
+                            check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+        from psycopg.conninfo import make_conninfo
+        from psycopg import sql
+        cls.admin = make_conninfo(host="127.0.0.1",port=port,dbname="postgres",user="postgres",password=admin_password)
+        cls.dsn = make_conninfo(host="127.0.0.1",port=port,dbname="postgres",user="proof_fit_test",password=app_password)
+        schema = Path(__file__).resolve().parent.parent/"migrations"/"0001_workspace.sql"
+        with psycopg.connect(cls.admin) as conn:
+            with conn.cursor() as cur:
+                cur.execute(schema.read_text())
+                cur.execute(sql.SQL("CREATE ROLE proof_fit_test LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD {}").format(sql.Literal(app_password)))
+                cur.execute("GRANT proof_fit_app TO proof_fit_test")
+                cur.execute("SELECT version()")
+                cls.pg_version = cur.fetchone()[0].split(" on ")[0]
+            cls.a = create_tenant(conn,"Tenant A","Tester A")
+            cls.b = create_tenant(conn,"Tenant B","Tester B")
+        WorkspaceStore(cls.dsn).validate_role()
+        cls.env = patch.dict(os.environ, {"PROOF_FIT_DATABASE_URL":cls.dsn})
+        cls.env.start()
+        cls.addClassCleanup(cls.env.stop)
+        context = TestClient(app)
+        cls.client = context.__enter__()
+        cls.addClassCleanup(context.__exit__,None,None,None)
+
+    def auth(self, principal):
+        return {"Authorization": "Bearer " + principal[2]}
+
+    def save(self, principal, label="Pinned evidence", scenario_id=None):
+        response = self.client.post("/api/workspace/assessments",headers=self.auth(principal),
+                                    json={"label":label,"version":"1.23.8","scenario_id":scenario_id})
+        self.assertEqual(response.status_code,201,response.text)
+        return response.json()
+
+    def test_anonymous_invalid_credentials_and_owner_role(self):
+        from app.workspace_store import WorkspaceStore
+        self.assertEqual(self.client.get("/api/workspace/me").status_code,401)
+        self.assertEqual(self.client.get("/api/workspace/me",headers={"Authorization":"Bearer "+("x"*43)}).status_code,401)
+        self.assertEqual(self.client.get("/api/workspace/me",headers={"Authorization":"Basic garbage"}).status_code,401)
+        self.assertEqual(self.client.get("/api/workspace/me",headers=self.auth(self.a)).json()["tenant_name"],"Tenant A")
+        with self.assertRaises(RuntimeError):
+            WorkspaceStore(self.admin).validate_role()
+
+    def test_cross_tenant_read_and_listing(self):
+        a = self.save(self.a,"A only")
+        b = self.save(self.b,"B only")
+        self.assertFalse(a["evidence"]["live_verification"])
+        self.assertEqual(len(a["evidence"]["rows"]),12)
+        for principal, own, other in ((self.a,a,b),(self.b,b,a)):
+            header = self.auth(principal)
+            visible = self.client.get("/api/workspace/assessments",headers=header).json()
+            ids = [r["id"] for r in visible]
+            self.assertIn(own["id"],ids)
+            self.assertNotIn(other["id"],ids)
+            self.assertEqual(self.client.get(f"/api/workspace/assessments/{own['id']}",headers=header).json(),own)
+            absent = self.client.get(f"/api/workspace/assessments/{uuid4()}",headers=header)
+            denied = self.client.get(f"/api/workspace/assessments/{other['id']}",headers=header)
+            self.assertEqual((denied.status_code,denied.json()),(absent.status_code,absent.json()))
+
+    def test_concurrent_alternating_tenant_requests(self):
+        # Concurrent real DB-backed requests must not bleed transaction scope.
+        # Compare only our unique test rows, other test methods also save fixtures.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [(principal,pool.submit(self.save,principal,f"Parallel {i}"))
+                       for i,principal in enumerate([self.a,self.b]*5)]
+            results = [(principal,future.result()) for principal,future in futures]
+        for principal,other in ((self.a,self.b),(self.b,self.a)):
+            headers = self.auth(principal)
+            own = {row["id"] for who,row in results if who==principal}
+            hidden = {row["id"] for who,row in results if who==other}
+            visible = {x["id"] for x in self.client.get("/api/workspace/assessments",headers=headers).json()}
+            self.assertEqual(len(own),5)
+            self.assertTrue(own <= visible)
+            self.assertFalse(hidden & visible)
+            for identifier in own:
+                self.assertEqual(self.client.get(f"/api/workspace/assessments/{identifier}",headers=headers).status_code,200)
+            for identifier in hidden:
+                self.assertEqual(self.client.get(f"/api/workspace/assessments/{identifier}",headers=headers).status_code,404)
+
+    def test_model_input_cannot_forge_tenant_or_evidence(self):
+        for extra in ({"tenant_id":str(self.b[0])},{"evidence":{"live_verification":True}}):
+            r = self.client.post("/api/workspace/assessments",headers=self.auth(self.a),
+                                 json={"label":"malicious","version":"1.23.8",**extra})
+            self.assertEqual(r.status_code,422)
+        self.assertEqual(self.client.post("/api/workspace/assessments",headers=self.auth(self.a),
+            json={"label":"missing","version":"1.23.8","scenario_id":"unknown"}).status_code,404)
+        self.assertEqual(self.client.post("/api/workspace/assessments",headers={**self.auth(self.a),"Origin":"https://attacker.invalid"},
+            json={"label":"cross-origin","version":"1.23.8"}).status_code,403)
+
+    def test_nul_in_label_rejected_without_insert(self):
+        header = self.auth(self.a)
+        before = self.client.get("/api/workspace/assessments",headers=header).json()
+        response = self.client.post("/api/workspace/assessments",headers=header,
+            json={"label":"invalid\x00label","version":"1.23.8"})
+        self.assertEqual(response.status_code,422)
+        self.assertEqual(self.client.get("/api/workspace/assessments",headers=header).json(),before)
+
+    def test_rls_denies_direct_row_access_without_scope_and_cross_tenant_insert(self):
+        import psycopg
+        from app.workspace_store import WorkspaceStore
+        a = self.save(self.a,"RLS")
+        with psycopg.connect(self.dsn) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM proof_fit.assessment")
+                self.assertEqual(cur.fetchone()[0],0)
+                cur.execute("SELECT set_config('proof_fit.tenant_id',%s,true)",(str(self.b[0]),))
+                cur.execute("SELECT count(*) FROM proof_fit.assessment WHERE id=%s",(a["id"],))
+                self.assertEqual(cur.fetchone()[0],0)
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with WorkspaceStore(self.dsn).scoped(self.a[2]) as (cur,principal):
+                cur.execute("""INSERT INTO proof_fit.assessment(id,tenant_id,created_by,label,version,evidence)
+                    VALUES (%s,%s,%s,'denied','1.23.8','{}')""",(uuid4(),self.b[0],self.b[1]))
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with psycopg.connect(self.dsn) as conn:
+                conn.execute("SELECT digest FROM proof_fit.access_token")
+        # Context transaction ends with committed inserts; next connection unscoped.
+        with psycopg.connect(self.dsn) as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM proof_fit.assessment").fetchone()[0],0)
+
+    def test_revocation_and_expiration(self):
+        import psycopg
+        from app.workspace_admin import create_tenant,revoke_member
+        with psycopg.connect(self.admin) as conn:
+            expired = create_tenant(conn,"Expired","Tester")
+            revoked = create_tenant(conn,"Revoked","Tester")
+            conn.execute("UPDATE proof_fit.access_token SET expires_at=now()-interval '1 second' WHERE digest=%s",
+                         (hashlib.sha256(expired[2].encode()).digest(),))
+        self.assertEqual(self.client.get("/api/workspace/me",headers=self.auth(revoked)).status_code,200)
+        with psycopg.connect(self.admin) as conn:
+            self.assertEqual(revoke_member(conn,revoked[0],revoked[1]),1)
+        for principal in (expired,revoked):
+            self.assertEqual(self.client.get("/api/workspace/me",headers=self.auth(principal)).status_code,401)
+
+    def test_saved_replay_is_historical_and_persistent(self):
+        case = next(x for x in self.client.get("/api/scenarios").json() if x["base"]=="1.23.8")
+        saved = self.save(self.a,"Replay",case["id"])
+        row = self.client.get("/api/workspace/assessments/"+saved["id"],headers=self.auth(self.a)).json()
+        self.assertTrue(row["evidence"]["simulation"])
+        self.assertFalse(row["evidence"]["live_verification"])
+        self.assertEqual(row["evidence"],self.client.get(
+            "/api/fixtures/1.23.8/matrix",params={"scenario":case["id"]}).json())

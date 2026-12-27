@@ -1,0 +1,185 @@
+{
+  "benchmark": "Same sources, actual HTTP traces, independent manual worksheet assertions; no separate operator trial; no 25% human-effort claim.",
+  "summaries": [
+    {
+      "candidate": "gitea-1.23.8",
+      "receipt_integrity": true,
+      "counts": {
+        "VERIFIED": 9,
+        "FAILED": 1,
+        "UNKNOWN": 2
+      },
+      "agreement_predeclared": 12,
+      "agreement_baseline": 12,
+      "total": 12,
+      "probe_observations": 30,
+      "setup_observations": 18,
+      "citations_present": 11,
+      "probe_wall_time_s": 2.686,
+      "rows": [
+        {
+          "requirement": "R01",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R02",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R03",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R04",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R05",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R06",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R07",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R08",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R09",
+          "predicted": "FAILED",
+          "proof_of_fit": "FAILED",
+          "strong_worksheet_baseline": "FAILED"
+        },
+        {
+          "requirement": "R10",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R11",
+          "predicted": "UNKNOWN",
+          "proof_of_fit": "UNKNOWN",
+          "strong_worksheet_baseline": "UNKNOWN"
+        },
+        {
+          "requirement": "R12",
+          "predicted": "UNKNOWN",
+          "proof_of_fit": "UNKNOWN",
+          "strong_worksheet_baseline": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "receipt_integrity": true,
+      "counts": {
+        "VERIFIED": 9,
+        "FAILED": 1,
+        "UNKNOWN": 2
+      },
+      "agreement_predeclared": 12,
+      "agreement_baseline": 12,
+      "total": 12,
+      "probe_observations": 30,
+      "setup_observations": 18,
+      "citations_present": 11,
+      "probe_wall_time_s": 5.169,
+      "rows": [
+        {
+          "requirement": "R01",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R02",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R03",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R04",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R05",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R06",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R07",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R08",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R09",
+          "predicted": "FAILED",
+          "proof_of_fit": "FAILED",
+          "strong_worksheet_baseline": "FAILED"
+        },
+        {
+          "requirement": "R10",
+          "predicted": "VERIFIED",
+          "proof_of_fit": "VERIFIED",
+          "strong_worksheet_baseline": "VERIFIED"
+        },
+        {
+          "requirement": "R11",
+          "predicted": "UNKNOWN",
+          "proof_of_fit": "UNKNOWN",
+          "strong_worksheet_baseline": "UNKNOWN"
+        },
+        {
+          "requirement": "R12",
+          "predicted": "UNKNOWN",
+          "proof_of_fit": "UNKNOWN",
+          "strong_worksheet_baseline": "UNKNOWN"
+        }
+      ]
+    }
+  ]
+}

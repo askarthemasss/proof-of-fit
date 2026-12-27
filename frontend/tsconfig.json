@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target":"ES2022","module":"ESNext","moduleResolution":"bundler",
+    "strict":true,"experimentalDecorators":true,"isolatedModules":true,
+    "skipLibCheck":true,"noUnusedLocals":true,"noUnusedParameters":true,
+    "noImplicitReturns":true,"lib":["ES2022","DOM"],"useDefineForClassFields":false
+  },
+  "angularCompilerOptions":{"strictTemplates":true,"strictInjectionParameters":true}
+}

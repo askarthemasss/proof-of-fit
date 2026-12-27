@@ -1,0 +1,61 @@
+<header class="shell masthead">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">PF</span><div><p class="eyebrow">INTEGRATION EVIDENCE</p><h1>Proof-of-Fit</h1></div></div>
+  <a href="/">Archive explorer ↗</a>
+</header>
+<main class="shell">
+  <section class="banner"><strong>Historical fixture evidence</strong><span>Local workspace · No live provider access · No AI inference</span></section>
+  @if (principal(); as user) {
+    <div class="workspace-head"><div><p class="eyebrow">AUTHENTICATED WORKSPACE</p><h2>{{user.tenant_name}}</h2><p>Signed in as {{user.display_name}}</p></div><button class="secondary" (click)="logout()">Sign out</button></div>
+    <div class="grid">
+      <section class="panel">
+        <p class="eyebrow">01 / SAVE AN ASSESSMENT</p>
+        <h2>Pin archived evidence</h2>
+        <p>Persist a released Gitea evidence snapshot or simulated drift replay for this tenant.</p>
+        <label for="label">Assessment label</label>
+        <input id="label" type="text" maxlength="100" [value]="label()" (input)="label.set($any($event.target).value)" placeholder="Example: Gitea review">
+        <label for="version">Archive version</label>
+        <select id="version" [value]="version()" (change)="setVersion($any($event.target).value)"><option>1.23.8</option><option>1.24.6</option></select>
+        <label for="scenario">Optional simulated drift</label>
+        <select id="scenario" [value]="scenario()" (change)="scenario.set($any($event.target).value)">
+          <option value="">Original archive</option>
+          @for (s of availableScenarios(); track s.id){<option [value]="s.id">{{s.description}}</option>}
+        </select>
+        <button class="primary" [disabled]="busy() || !label().trim()" (click)="save()">Save assessment</button>
+      </section>
+      <section class="panel">
+        <div class="section-title"><div><p class="eyebrow">02 / TENANT STORAGE</p><h2>Saved assessments</h2></div><button class="secondary" [disabled]="busy()" (click)="reload()">Refresh</button></div>
+        @if (!assessments().length) {<p class="empty">No assessments saved in this workspace yet.</p>}
+        @for (entry of assessments(); track entry.id) {
+          <button class="entry" [disabled]="busy()" (click)="inspect(entry.id)"><span><strong>{{entry.label}}</strong><small>Gitea {{entry.version}} · {{entry.scenario_id?'Simulated replay':'Original archive'}}</small><small>{{entry.created_at}}</small></span><span aria-hidden="true">→</span></button>
+        }
+      </section>
+    </div>
+    @if (selected(); as item) {
+      <section class="panel evidence">
+        <p class="eyebrow">03 / PINNED EVIDENCE</p><h2>{{item.label}}</h2>
+        <p class="badge">{{item.evidence.simulation?'Simulated drift against historical receipt':'Original actual historical execution'}} · Not live verification</p>
+        <div class="row-list">
+        @for(row of item.evidence.rows; track row.requirement_id){
+          <article class="evidence-row"><header><strong>{{row.requirement_id}} · {{row.requirement}}</strong><span class="verdict" [class.green]="row.simulated_status==='VERIFIED'" [class.amber]="row.simulated_status==='UNKNOWN'">{{row.simulated_status}}</span></header><p>{{row.reason}}</p>
+            @if (row.stale) {<p class="warn">Original {{row.observed_status}} verdict is stale under this simulation.</p>}
+            <small class="hash">Receipt SHA-256: {{row.receipt_sha256}}</small>
+            <div class="citations">@for(cite of row.citations; track cite.id){<a [href]="cite.url" target="_blank" rel="noopener noreferrer">{{cite.id}} ↗</a>}</div>
+          </article>
+        }
+        </div>
+      </section>
+    }
+  } @else {
+    <section class="panel login">
+      <p class="eyebrow">TENANT ACCESS</p><h2>Open your workspace</h2>
+      <p>Enter a short-lived bearer credential issued by the local project operator. The token stays in this page's memory only and is cleared when you sign out or reload.</p>
+      <form (submit)="$event.preventDefault(); login(tokenField)">
+        <label for="token">Workspace token</label>
+        <input #tokenField id="token" type="password" autocomplete="off" required maxlength="43" minlength="43">
+        <button class="primary" [disabled]="busy()" type="submit">Open workspace</button>
+      </form>
+    </section>
+  }
+  <p role="status" class="notice" aria-live="polite">{{busy()?'Working…':status()}}</p>
+</main>
+<footer class="shell">Proof-of-Fit · Local evidence workbench · Portfolio MVP, not production hosting.</footer>

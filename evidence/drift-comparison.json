@@ -1,0 +1,2151 @@
+{
+  "experiment": "Offline drift replay; real old receipts, simulated current manifests; one author; no human/operator timing or external calls.",
+  "timing_rounds": 1000,
+  "deck_sha256": "4bd813d6981a7fffd63967348b9aac396483a816277a24fecf2a244287125dce",
+  "validation": {
+    "1.23.8": {
+      "verified": true,
+      "elapsed_ns": 4493468,
+      "report_sha256": "3a0f8d90078d5c3e70b0fa6a471de245c01a317280fe0e6710ab635bad0f7197"
+    },
+    "1.24.6": {
+      "verified": true,
+      "elapsed_ns": 4894731,
+      "report_sha256": "2cda78fdafb4e6feabc7bb78faefaea83c3bb85f3b469ad2421344d17028c6bd"
+    }
+  },
+  "setup": {
+    "1.23.8": {
+      "worksheet_cached_ns": 76674,
+      "proof_index_ns": 87855,
+      "common_manifest_and_formula_setup_excluded": true
+    },
+    "1.24.6": {
+      "worksheet_cached_ns": 103344,
+      "proof_index_ns": 87124,
+      "common_manifest_and_formula_setup_excluded": true
+    }
+  },
+  "blind_inputs": [
+    {
+      "id": "568574db4c74",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "d77613452464cc223616aaa9c0b51358fec6cb677fb703c7e1464ebb3163bef8",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "92cb1ae53ba1c05fdb2acfe1d489578eaccb362a6475080c6e50186648cc6cae",
+        "source:tag-issue": "88904141499889ea4c90eaec744c5820981dd70a330db335320d20f4c56c20d6"
+      }
+    },
+    {
+      "id": "73d51413dcdf",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:webhooks": "807504f96da106587b56a8d2f57460fb6e70c66139dba11ca9d85d8a36937d09",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "5f8efe1ff400",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:webhooks": "807504f96da106587b56a8d2f57460fb6e70c66139dba11ca9d85d8a36937d09",
+        "source:tag-auth": "46dc1b07885cddb88c88882a3e8fbdbefa334147fbd27017c0ed3e0937eb06a8",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "11056109ef57",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-issue": "88904141499889ea4c90eaec744c5820981dd70a330db335320d20f4c56c20d6"
+      }
+    },
+    {
+      "id": "3f74eb0d5e14",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "b774d7f1c45def667c93e45d0ed68f7ae567dca4e3403fbbfab68969816182e0",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "92cb1ae53ba1c05fdb2acfe1d489578eaccb362a6475080c6e50186648cc6cae",
+        "source:tag-issue": "88904141499889ea4c90eaec744c5820981dd70a330db335320d20f4c56c20d6"
+      }
+    },
+    {
+      "id": "f44c610dc01b",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "673ecd6929b5789656180ca75defe6532995ccf1ecf8971928dc93e4fbd71ebf",
+        "source:webhooks": "8539bf5126b1ba1d12559bdf882a2dbdb0b5e0de0b747d41f1ddc1d24c9e2702",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "935684d5ee6a",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "92cb1ae53ba1c05fdb2acfe1d489578eaccb362a6475080c6e50186648cc6cae",
+        "source:tag-issue": "8278235d33619a88429897b6088aaeb3e6ae76f4b129c805f54e252aae5d4a6d"
+      }
+    },
+    {
+      "id": "52c42ae6963d",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:webhooks": "807504f96da106587b56a8d2f57460fb6e70c66139dba11ca9d85d8a36937d09",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "c44e4bb47863",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "2c3ca2a0d91fb6ff9dfab0645ebfa355ccd5d20438d1fdc18719f6a8510a6f4e",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "4f9886cdc339",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "92cb1ae53ba1c05fdb2acfe1d489578eaccb362a6475080c6e50186648cc6cae",
+        "source:tag-issue": "88904141499889ea4c90eaec744c5820981dd70a330db335320d20f4c56c20d6",
+        "source:unrelated": "8262b0b57f7d9549f8c6dc314223e75f7436a3b6942dd935236fc5a98f5fc911"
+      }
+    },
+    {
+      "id": "bc779d5635d2",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:webhooks": "8b5f0d9d2bde6f7446b7e1eed386c13c11b869a773272cef1bd3b4bb507f3497",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "ca4b96686c9d",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:webhooks": "807504f96da106587b56a8d2f57460fb6e70c66139dba11ca9d85d8a36937d09",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "4bd9baa5d276",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "9044b0594f7c5c2cf81b7e1a1682ba47ee75b0bf086d30537b6d19d03213dc9d",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "92cb1ae53ba1c05fdb2acfe1d489578eaccb362a6475080c6e50186648cc6cae",
+        "source:tag-issue": "88904141499889ea4c90eaec744c5820981dd70a330db335320d20f4c56c20d6"
+      }
+    },
+    {
+      "id": "f95458c93a08",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.23.8",
+        "context:run_id": "28cd6ab55cdc413897a5a3e1ea37aecf",
+        "context:binary_sha256": "827037e7ca940866918abc62a7488736923396c467fcb4acd0dd9829bb6a6f4c",
+        "context:config_sha256": "139614769e554307fc922673ad679e7ceed9df3ed53288b96d307adc7b2e33a2",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "7a25537730ac8ddd0c3b046c21717adcf8d772448c5f1c3190f837e7efe2cceb",
+        "source:webhooks": "807504f96da106587b56a8d2f57460fb6e70c66139dba11ca9d85d8a36937d09",
+        "source:tag-auth": "f9feaddf9f6f9d37c03a267ce3010433593aad65e1199403fe0b9a75c895d8d7",
+        "source:tag-issue": "ac01d78fb0f6a876755bb32d65b3f0cb6ea1c524ab73536be9d720cf66c73196"
+      }
+    },
+    {
+      "id": "0d45c63cf499",
+      "base": "1.24.6",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "020c630e66d497d4cf393b75c3941eed982eae6dd4622e8a55c4dda920bd848c",
+        "source:tag-issue": "cbb0b279b4b6cd6e0ffacf0e14adfb0889bb168c70d8cc5b8db99e3253d3b453"
+      }
+    },
+    {
+      "id": "ba15532e4d14",
+      "base": "1.23.8",
+      "current": {
+        "context:candidate": "gitea-1.24.6",
+        "context:run_id": "31f5a387e1ab47de8064543bdf5542c9",
+        "context:binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+        "context:config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+        "context:approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+        "requirement:R01": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+        "requirement:R02": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+        "requirement:R03": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+        "requirement:R04": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+        "requirement:R05": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+        "requirement:R06": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+        "requirement:R07": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+        "requirement:R08": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+        "requirement:R09": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+        "requirement:R10": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+        "requirement:R11": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+        "requirement:R12": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+        "source:api-usage": "912496d7735a90241dcf98bebf4bdc744969fc32e2aba0e8d1f579cdb6927c3b",
+        "source:webhooks": "60b1d7df865eebd1fc840e3d01b321ecde397c0a639a27c5dc27e62c147a3768",
+        "source:tag-auth": "92cb1ae53ba1c05fdb2acfe1d489578eaccb362a6475080c6e50186648cc6cae",
+        "source:tag-issue": "88904141499889ea4c90eaec744c5820981dd70a330db335320d20f4c56c20d6"
+      }
+    }
+  ],
+  "gold": {
+    "73d51413dcdf": {
+      "expected_stale": [],
+      "description": "unchanged"
+    },
+    "3f74eb0d5e14": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R03",
+        "R11"
+      ],
+      "description": "pagination/token docs snapshot changed"
+    },
+    "5f8efe1ff400": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R07"
+      ],
+      "description": "auth source changed"
+    },
+    "935684d5ee6a": {
+      "expected_stale": [
+        "R04",
+        "R05",
+        "R06",
+        "R09",
+        "R10"
+      ],
+      "description": "issue-handler citation changed"
+    },
+    "bc779d5635d2": {
+      "expected_stale": [
+        "R08"
+      ],
+      "description": "webhook documentation changed"
+    },
+    "4f9886cdc339": {
+      "expected_stale": [],
+      "description": "unrelated docs added"
+    },
+    "11056109ef57": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R07"
+      ],
+      "description": "authorization source unavailable"
+    },
+    "f95458c93a08": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "description": "configuration changed"
+    },
+    "ba15532e4d14": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "description": "upgrade to actually observed later candidate"
+    },
+    "568574db4c74": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "description": "approval revoked/replaced"
+    },
+    "4bd9baa5d276": {
+      "expected_stale": [
+        "R09"
+      ],
+      "description": "idempotency requirement revised"
+    },
+    "52c42ae6963d": {
+      "expected_stale": [
+        "R12"
+      ],
+      "description": "unapproved requirement removed from target"
+    },
+    "f44c610dc01b": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R03",
+        "R08",
+        "R11"
+      ],
+      "description": "docs & webhook drift together"
+    },
+    "0d45c63cf499": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R09",
+        "R10"
+      ],
+      "description": "auth and issue code drift together"
+    },
+    "ca4b96686c9d": {
+      "expected_stale": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "description": "downgrade to actually observed earlier candidate"
+    },
+    "c44e4bb47863": {
+      "expected_stale": [
+        "R07",
+        "R08"
+      ],
+      "description": "webhook source removed and isolation requirement revised"
+    }
+  },
+  "result": {
+    "568574db4c74": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 12,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3256.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3697.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3346.0
+        }
+      }
+    },
+    "73d51413dcdf": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11171.0
+        },
+        "worksheet_cached": {
+          "stale": [],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3366.0
+        },
+        "proof_index": {
+          "stale": [],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3110.5
+        }
+      }
+    },
+    "5f8efe1ff400": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R07"
+          ],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11331.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R07"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3597.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R07"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3226.0
+        }
+      }
+    },
+    "11056109ef57": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R07"
+          ],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11442.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R07"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3657.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R07"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3276.0
+        }
+      }
+    },
+    "3f74eb0d5e14": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R11"
+          ],
+          "comparisons": 83,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11111.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R11"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3607.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R11"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3246.0
+        }
+      }
+    },
+    "f44c610dc01b": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R08",
+            "R11"
+          ],
+          "comparisons": 83,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11917.5
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R08",
+            "R11"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4223.5
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R08",
+            "R11"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3687.0
+        }
+      }
+    },
+    "935684d5ee6a": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R04",
+            "R05",
+            "R06",
+            "R09",
+            "R10"
+          ],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11521.5
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R04",
+            "R05",
+            "R06",
+            "R09",
+            "R10"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3747.0
+        },
+        "proof_index": {
+          "stale": [
+            "R04",
+            "R05",
+            "R06",
+            "R09",
+            "R10"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3366.0
+        }
+      }
+    },
+    "52c42ae6963d": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R12"
+          ],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11847.5
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4048.0
+        },
+        "proof_index": {
+          "stale": [
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3571.5
+        }
+      }
+    },
+    "c44e4bb47863": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R07",
+            "R08"
+          ],
+          "comparisons": 84,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 13024.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R07",
+            "R08"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4499.0
+        },
+        "proof_index": {
+          "stale": [
+            "R07",
+            "R08"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3897.0
+        }
+      }
+    },
+    "4f9886cdc339": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11391.5
+        },
+        "worksheet_cached": {
+          "stale": [],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3647.0
+        },
+        "proof_index": {
+          "stale": [],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3256.5
+        }
+      }
+    },
+    "bc779d5635d2": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R08"
+          ],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 11852.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R08"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4057.5
+        },
+        "proof_index": {
+          "stale": [
+            "R08"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "UNKNOWN",
+            "R09": "FAILED",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3486.0
+        }
+      }
+    },
+    "ca4b96686c9d": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 24,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4789.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 5370.5
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4528.0
+        }
+      }
+    },
+    "4bd9baa5d276": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R09"
+          ],
+          "comparisons": 84,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 12939.5
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R09"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4569.0
+        },
+        "proof_index": {
+          "stale": [
+            "R09"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "VERIFIED",
+            "R02": "VERIFIED",
+            "R03": "VERIFIED",
+            "R04": "VERIFIED",
+            "R05": "VERIFIED",
+            "R06": "VERIFIED",
+            "R07": "VERIFIED",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "VERIFIED",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3887.0
+        }
+      }
+    },
+    "f95458c93a08": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 48,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 7660.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4137.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3566.5
+        }
+      }
+    },
+    "0d45c63cf499": {
+      "base": "1.24.6",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R09",
+            "R10"
+          ],
+          "comparisons": 85,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 12083.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R09",
+            "R10"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 4228.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R09",
+            "R10"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "VERIFIED",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "VERIFIED",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 3697.0
+        }
+      }
+    },
+    "ba15532e4d14": {
+      "base": "1.23.8",
+      "prior_status": {
+        "R01": "VERIFIED",
+        "R02": "VERIFIED",
+        "R03": "VERIFIED",
+        "R04": "VERIFIED",
+        "R05": "VERIFIED",
+        "R06": "VERIFIED",
+        "R07": "VERIFIED",
+        "R08": "VERIFIED",
+        "R09": "FAILED",
+        "R10": "VERIFIED",
+        "R11": "UNKNOWN",
+        "R12": "UNKNOWN"
+      },
+      "workflows": {
+        "worksheet_full": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 24,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 5255.0
+        },
+        "worksheet_cached": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 5931.0
+        },
+        "proof_index": {
+          "stale": [
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "R08",
+            "R09",
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "comparisons": 21,
+          "current_status": {
+            "R01": "UNKNOWN",
+            "R02": "UNKNOWN",
+            "R03": "UNKNOWN",
+            "R04": "UNKNOWN",
+            "R05": "UNKNOWN",
+            "R06": "UNKNOWN",
+            "R07": "UNKNOWN",
+            "R08": "UNKNOWN",
+            "R09": "UNKNOWN",
+            "R10": "UNKNOWN",
+            "R11": "UNKNOWN",
+            "R12": "UNKNOWN"
+          },
+          "median_machine_ns": 5014.5
+        }
+      }
+    }
+  },
+  "summary": {
+    "worksheet_full": {
+      "correct": 192,
+      "decisions": 192,
+      "false_retained_verified": 0,
+      "comparisons": 1122,
+      "median_ns_sum": 162591.5,
+      "exact_scenarios": 16
+    },
+    "worksheet_cached": {
+      "correct": 192,
+      "decisions": 192,
+      "false_retained_verified": 0,
+      "comparisons": 336,
+      "median_ns_sum": 66381.5,
+      "exact_scenarios": 16
+    },
+    "proof_index": {
+      "correct": 192,
+      "decisions": 192,
+      "false_retained_verified": 0,
+      "comparisons": 336,
+      "median_ns_sum": 58161.5,
+      "exact_scenarios": 16
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "checked_at_utc": "2026-12-27T15:59:35.067730+00:00",
+  "local_code_revision": "2c32a0e0aeb653630d1e6d47637a6616b51432b4",
+  "automated": {
+    "passed": 42,
+    "failed": 0,
+    "postgres": "16.2 isolated SCRAM localhost"
+  },
+  "archive": {
+    "actual_earlier_receipts_revalidated": 24,
+    "matched": 24
+  },
+  "drift": {
+    "synthetic_replay_classifications": 192,
+    "matched": 192,
+    "false_retained_verified": 0
+  },
+  "angular": {
+    "version": "22.3.4",
+    "clean_npm_ci": true,
+    "build": "passed",
+    "initial_bundle_kB": 125.52
+  },
+  "browser": {
+    "runtime": "@sparticuz/chromium 158.0.1 + playwright-core 1.66.1",
+    "result": "passed",
+    "viewports_px": [
+      320,
+      375,
+      640,
+      1280
+    ],
+    "checked": [
+      "rejected invalid credential",
+      "Tenant A saved simulated archived evidence",
+      "12 rows",
+      "sign-out cleared UI",
+      "Tenant B denied known other-tenant ID",
+      "reload cleared token",
+      "Tenant A re-login readback",
+      "no local/session storage persistence"
+    ],
+    "page_errors": 0,
+    "outbound_requests": 0,
+    "fixture_only": true,
+    "screenshot": "workspace-desktop.png"
+  },
+  "independent_qa": {
+    "base_revision": "71c4719",
+    "full_tests_passed": 40,
+    "browser_smoke": "passed",
+    "parallel_writes": 10,
+    "known_row_reads": 20,
+    "cross_tenant_leaks": 0,
+    "findings": [
+      "Angular base tag violated restrictive CSP: fixed before QA retest",
+      "NUL label returned 503 instead of 422: independently rechecked fixed regression"
+    ],
+    "final_targeted_nul_test": "passed"
+  },
+  "live_provider": false,
+  "production_deployment": false,
+  "paid_calls": false,
+  "hosted_ci": "not yet verified at capture"
+}

@@ -1,0 +1,7 @@
+{
+  "candidate": "gitea-1.23.8",
+  "result": "UNAVAILABLE",
+  "error_type": "RuntimeError",
+  "reason": "fixture creation failed repo: 403",
+  "created_at": "2026-12-27T13:42:27.875571+00:00"
+}

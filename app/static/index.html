@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof-of-Fit · Evidence Lab</title><link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/app.js"></script></head>
+<body>
+<header><div class="eyebrow">PROOF-OF-FIT / LOCAL VALIDATION</div><h1>Evidence, not assumptions.</h1><p>Inspect the actual local Gitea test receipts and see which conclusions become stale under simulated drift.</p><aside>Historical archived evidence only. This app never makes provider requests, runs new probes, or verifies a live service.</aside></header>
+<main>
+<section class="controls" aria-label="Archive and simulation controls">
+<label>Archived release<select id="version"><option value="1.23.8">Gitea 1.23.8</option><option value="1.24.6">Gitea 1.24.6</option></select></label>
+<label>Simulated change<select id="scenario"><option value="">No simulation</option></select></label>
+</section>
+<p id="error" role="alert" hidden></p><div id="summary" aria-live="polite"></div>
+<section class="matrix"><h2>Requirements matrix</h2><div class="scroll"><table><thead><tr><th>Requirement</th><th>Observed archive</th><th>Replay state</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section id="detail" tabindex="-1" hidden><h2>Archived receipt</h2><p id="receipt-summary"></p><h3>Independent observations</h3><ul id="observation-list"></ul><h3>Versioned citations</h3><ul id="citation-list"></ul><p id="receipt-hash"></p></section>
+</main><footer>Local proof-of-fit product slice · SHA-256 integrity is not an authenticated signature.</footer>
+</body></html>
