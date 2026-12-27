@@ -13,6 +13,7 @@ from uuid import UUID
 
 from mcp.server.fastmcp import FastMCP
 from mcp.shared.memory import create_connected_server_and_client_session
+from mcp.shared.exceptions import McpError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
@@ -109,7 +110,7 @@ async def execute_tool(server, name, args, expected, read_only, trace):
                 if result.isError or result.structuredContent is None:
                     raise ProtocolError("Tool did not return a structured success")
                 value = expected.model_validate(result.structuredContent)
-            except (ProtocolError, ValidationError, TimeoutError):
+            except (ProtocolError, ValidationError, TimeoutError, McpError):
                 trace.append(Trace(tool=name,attempt=attempt,outcome="error",
                                    latency_ms=round((perf_counter()-started)*1000),
                                    argument_sha256=arg_digest,schema_sha256=schema_digest))
