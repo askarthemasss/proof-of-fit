@@ -7,6 +7,8 @@ import socket
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+from uuid import uuid4
 
 from test_workspace_pg import test_bin
 
@@ -68,9 +70,54 @@ class HostedBootstrapTests(unittest.TestCase):
                         cur.execute("SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='proof_fit.assessment'::regclass")
                         self.assertEqual(cur.fetchone(), ("proof_fit_owner",))
                     principal = create_tenant(connection,"Hosted fixture tenant","Reviewer")
+                    other = create_tenant(connection,"Second hosted fixture tenant","Reviewer")
                 store = WorkspaceStore(runtime)
                 HostingPolicy.validate_runtime_role(store)
                 with store.scoped(principal[2]) as (_, identity):
                     self.assertEqual(identity["tenant_name"], "Hosted fixture tenant")
+
+                # Actual hosted request policy, all runtime role validators, MCP
+                # approval transactions and telemetry against this real DB.
+                # Only the connection-address selection is substituted because
+                # the disposable database is loopback and not a hosted TLS server.
+                from fastapi.testclient import TestClient
+                from test_hosted_app import load_app, ENV, ORIGIN
+                with patch.dict(os.environ, ENV, clear=True), patch.object(
+                    HostingPolicy, "require_database", return_value=runtime
+                ):
+                    app = load_app()
+                    with TestClient(app, base_url=ORIGIN) as client:
+                        a = {"authorization":"Bearer " + principal[2], "origin":ORIGIN}
+                        b = {"authorization":"Bearer " + other[2], "origin":ORIGIN}
+                        self.assertEqual(client.get("/healthz").json()["mode"],"hosted_workspace")
+                        self.assertEqual(client.get("/api/workspace/me").status_code,401)
+                        self.assertEqual(client.get("/api/workspace/me",headers=a).json()["tenant_name"],"Hosted fixture tenant")
+                        source = {"title":"Hosted fixture","source_url":"https://example.test/reference",
+                                  "source_version":"hosted-fixture-v1","text":"quartz transaction evidence"}
+                        body = {"query":"quartz","source_version":"hosted-fixture-v1"}
+                        bad = dict(a, origin="https://evil.invalid")
+                        self.assertEqual(client.post("/api/workspace/documents",json=source,headers=bad).status_code,403)
+                        self.assertEqual(client.get("/api/workspace/metrics",headers=a).json()["event_count"],0)
+                        saved = client.post("/api/workspace/documents",json=source,headers=a)
+                        self.assertEqual(saved.status_code,201)
+                        doc_id = saved.json()["id"]
+                        hits = client.post("/api/workspace/search",json=body,headers=a)
+                        self.assertEqual(hits.status_code,200)
+                        self.assertEqual(hits.json()[0]["document_id"],doc_id)
+                        self.assertEqual(client.get("/api/workspace/documents/"+doc_id,headers=b).status_code,404)
+                        plan = client.post("/api/workspace/agent-runs",json=dict(body,run_id=str(uuid4())),headers=a)
+                        self.assertEqual(plan.status_code,201)
+                        self.assertEqual(plan.json()["state"],"awaiting_approval")
+                        url = "/api/workspace/agent-runs/"+plan.json()["id"]+"/approve"
+                        approval = {"effect_sha256":plan.json()["effect_sha256"]}
+                        result = client.post(url,json=approval,headers=a)
+                        self.assertEqual(result.status_code,200)
+                        self.assertEqual(result.json()["state"],"saved")
+                        metrics = client.get("/api/workspace/metrics",headers=a)
+                        self.assertEqual(metrics.status_code,200)
+                        self.assertEqual({operation["operation"] for operation in metrics.json()["operations"]},
+                                         {"corpus_ingest","corpus_search","agent_run","agent_approve"})
+                        self.assertEqual(client.get("/api/workspace/metrics",headers=b).json()["event_count"],0)
+
             finally:
                 command("pg_ctl", "-D", str(data), "-m", "fast", "-w", "stop")
