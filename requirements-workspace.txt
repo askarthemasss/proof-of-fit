@@ -1,2 +1,3 @@
 -r requirements-app.txt
 psycopg[binary]==3.3.11
+mcp==1.29.0
