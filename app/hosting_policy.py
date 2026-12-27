@@ -93,9 +93,11 @@ class HostingPolicy:
         # The admin DSN must never exist in a server's environment.
         if "PROOF_FIT_ADMIN_DATABASE_URL" in env:
             raise HostingConfigurationError("Remove the administrative database credential from the web runtime.")
+        if env.get("PROOF_FIT_MODEL_DIR"):
+            raise HostingConfigurationError("The hosted profile does not enable local model weights until separately verified.")
         dsn = env.get("PROOF_FIT_DATABASE_URL", "")
         try:
-            from psycopg.conninfo import conninfo_to_dict
+            from psycopg.conninfo import conninfo_to_dict, make_conninfo
             fields = conninfo_to_dict(dsn)
             if (
                 not dsn or fields.get("sslmode") != "verify-full"
@@ -112,7 +114,10 @@ class HostingPolicy:
             # psycopg errors may include connection parameter text; never
             # echo the supplied connection string or its constituent fields.
             raise HostingConfigurationError("Hosted runtime requires a dedicated non-owner PostgreSQL login, verified TLS and private DSN.") from None
-        return dsn
+        # Force TLS rather than opportunistic GSS encryption; use the host trust
+        # store for public managed PostgreSQL certificates unless a separately
+        # reviewed CA file is configured.
+        return make_conninfo(dsn, gssencmode="disable", sslrootcert=fields.get("sslrootcert") or "system")
 
     @staticmethod
     def validate_runtime_role(store) -> None:
@@ -122,7 +127,10 @@ class HostingPolicy:
         with store.connect() as connection, connection.cursor() as cursor:
             cursor.execute("""
                 SELECT rolcreatedb, rolcreaterole, rolreplication,
-                    has_schema_privilege(current_user, 'proof_fit', 'CREATE') AS schema_create
+                    has_schema_privilege(current_user, 'proof_fit', 'CREATE') AS schema_create,
+                    EXISTS (SELECT 1 FROM pg_roles other
+                      WHERE other.rolname NOT IN (current_user, 'proof_fit_app')
+                        AND pg_has_role(current_user, other.oid, 'MEMBER')) AS extra_role_membership
                 FROM pg_roles WHERE rolname=current_user
             """)
             row = cursor.fetchone()

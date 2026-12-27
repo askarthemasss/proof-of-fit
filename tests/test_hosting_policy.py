@@ -62,13 +62,18 @@ class HostedPolicyTests(unittest.TestCase):
 
     def test_hosted_secret_and_tls_requirements(self):
         dsn = "postgresql://runtime:fake-test-secret@pg.example.test/proof?sslmode=verify-full"
-        self.assertEqual(self.policy.require_database({"PROOF_FIT_DATABASE_URL": dsn}), dsn)
+        from psycopg.conninfo import conninfo_to_dict
+        fields = conninfo_to_dict(self.policy.require_database({"PROOF_FIT_DATABASE_URL": dsn}))
+        self.assertEqual(fields["sslmode"], "verify-full")
+        self.assertEqual(fields["sslrootcert"], "system")
+        self.assertEqual(fields["gssencmode"], "disable")
         for env in (
             {}, {"PROOF_FIT_DATABASE_URL": dsn.replace("verify-full", "require")},
             {"PROOF_FIT_DATABASE_URL": dsn.replace("pg.example.test", "localhost")},
             {"PROOF_FIT_DATABASE_URL": dsn.replace("runtime", "postgres")},
             {"PROOF_FIT_DATABASE_URL": dsn + "&hostaddr=127.0.0.1"},
             {"PROOF_FIT_DATABASE_URL": dsn, "PROOF_FIT_ADMIN_DATABASE_URL": ""},
+            {"PROOF_FIT_DATABASE_URL": dsn, "PROOF_FIT_MODEL_DIR": "/weights"},
         ):
             with self.assertRaises(HostingConfigurationError) as exc:
                 self.policy.require_database(env)
