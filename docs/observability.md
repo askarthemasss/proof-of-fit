@@ -40,7 +40,7 @@ flowchart LR
 - Select **Refresh metrics** in the Angular workspace, or use authenticated
   GET `/api/workspace/metrics`. Data covers this member only, latest 1,000 events
   over 24 hours; truncation is explicit. P95 is nearest-rank over observed
-  operation durations. Counters track errors and rejected requests separately.
+  operation/version durations. Metrics keep model and prompt versions separate. Counters track errors and rejected requests separately.
   Counts are observed events, not all attempts when telemetry was unavailable.
 - Input/output token counts or provider costs remain null unless measured or
   explicitly reported by an adapter. A known zero provider charge is distinct

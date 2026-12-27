@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
 export type OperationMetric = {
-  operation:string; events:number; failed:number; rejected:number;
+  operation:string; model_version:string|null; prompt_version:string|null; events:number; failed:number; rejected:number;
   p95_latency_ms:number;
   input_tokens:number|null; output_tokens:number|null;
   input_tokens_measured:number; output_tokens_measured:number;

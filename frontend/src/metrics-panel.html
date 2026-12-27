@@ -9,9 +9,11 @@
       @if (data.truncated) {<span class="warn"> Limited to the latest {{data.max_events}} events.</span>}
     </p>
     @if (!data.event_count) {<p class="empty">No measured activity yet. Run corpus operations and refresh.</p>}
-    @for (item of data.operations; track item.operation) {
+    @for (item of data.operations; track item.operation+':'+(item.model_version??'')+':'+(item.prompt_version??'')) {
       <article class="doc-entry">
         <strong>{{operationName(item.operation)}}</strong>
+        @if(item.model_version){<small class="hash">Model: {{item.model_version}}</small>}
+        @if(item.prompt_version){<small class="hash">Prompt: {{item.prompt_version}}</small>}
         <span>{{item.events}} observed · {{item.failed}} errors · {{item.rejected}} rejected</span>
         <small>p95 server latency: {{item.p95_latency_ms.toFixed(1)}} ms</small>
         <small>Input tokens: {{item.input_tokens===null?'Unmeasured':item.input_tokens}} ({{item.input_tokens_measured}}/{{item.events}} measured)</small>

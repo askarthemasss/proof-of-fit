@@ -139,6 +139,8 @@ def observe_workspace(request, operation: Operation, *, model_version=None, prom
 MAX_METRIC_EVENTS = 1000
 class OperationMetrics(BaseModel):
     operation: Operation
+    model_version: VersionId | None = None
+    prompt_version: VersionId | None = None
     events: int
     failed: int
     rejected: int
@@ -164,14 +166,15 @@ def summarize(rows: list[dict], *, limit=MAX_METRIC_EVENTS) -> WorkspaceMetrics:
     selected = rows[:limit]
     grouped = defaultdict(list)
     for row in selected:
-        grouped[row["operation"]].append(row)
+        key=(row["operation"],row.get("model_version"),row.get("prompt_version"))
+        grouped[key].append(row)
     result=[]
-    for operation, items in sorted(grouped.items()):
+    for (operation,model_version,prompt_version), items in sorted(grouped.items(),key=lambda pair:tuple(v or "" for v in pair[0])):
         input_counts=[r["input_tokens"] for r in items if r["input_tokens"] is not None]
         output_counts=[r["output_tokens"] for r in items if r["output_tokens"] is not None]
         costs=[r["cost_usd"] for r in items if r["cost_usd"] is not None]
         ordered=sorted(r["duration_ms"] for r in items)
-        result.append(OperationMetrics(operation=operation,events=len(items),failed=sum(r["status"]=="error" for r in items),
+        result.append(OperationMetrics(operation=operation,model_version=model_version,prompt_version=prompt_version,events=len(items),failed=sum(r["status"]=="error" for r in items),
             rejected=sum(r["status"]=="rejected" for r in items),p95_latency_ms=ordered[math.ceil(.95*len(items))-1],
             input_tokens=sum(input_counts) if input_counts else None,output_tokens=sum(output_counts) if output_counts else None,
             input_tokens_measured=len(input_counts),output_tokens_measured=len(output_counts),
@@ -182,7 +185,7 @@ def summarize(rows: list[dict], *, limit=MAX_METRIC_EVENTS) -> WorkspaceMetrics:
 
 
 def load_metrics(cursor) -> WorkspaceMetrics:
-    cursor.execute("""SELECT operation,status,duration_ms,input_tokens,output_tokens,cost_usd,created_at
+    cursor.execute("""SELECT operation,model_version,prompt_version,status,duration_ms,input_tokens,output_tokens,cost_usd,created_at
         FROM proof_fit.trace_event WHERE created_at >= statement_timestamp()-interval '24 hours'
         ORDER BY created_at DESC,id DESC LIMIT %s""",(MAX_METRIC_EVENTS+1,))
     return summarize(cursor.fetchall())

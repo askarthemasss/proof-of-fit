@@ -61,6 +61,13 @@ class MetricsTests(unittest.TestCase):
         self.assertIsNone(summarize(sample[1:]).operations[0].known_cost_usd)
         self.assertEqual(summarize([]).event_count,0)
 
+    def test_distinct_version_coverage(self):
+        row=dict(operation="embedding_batch",status="ok",duration_ms=1.0,
+                 input_tokens=8,output_tokens=None,cost_usd=Decimal(0),created_at=datetime.now(timezone.utc))
+        metrics=summarize([{**row,"model_version":"embed-v1"},
+                           {**row,"model_version":"embed-v2","input_tokens":10}])
+        self.assertEqual([(r.model_version,r.input_tokens) for r in metrics.operations],[("embed-v1",8),("embed-v2",10)])
+
     def test_failed_telemetry_preserves_operation_outcome(self):
         class BadStore:
             @contextmanager
