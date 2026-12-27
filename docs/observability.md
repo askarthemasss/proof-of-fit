@@ -103,3 +103,14 @@ unexpected JS errors or outbound requests. These are historical branch-local
 results, not a claim about integrated P3/P4, public deployment, LLM-as-judge or
 production observability. Final integration CI and evidence must be checked on
 the final merge head.
+
+The subsequent combined local preview against P3 real ONNX retrieval and P4
+guarded MCP passed 71/71 model-enabled Python tests, followed by a dedicated
+real-model metrics regression (one more test) verifying input tokens > 0 for
+actual embedding/reranker batches, null output tokens, known zero provider
+charges and no other-member exposure. Angular built a 152.66 kB initial bundle.
+Real Chromium exercised both hybrid retrieval and approval recovery, displayed
+member-scoped observed metrics, proved the second tenant had zero activity
+before its own actions, and showed no unexpected JavaScript errors or outbound
+requests. These tests used only disposable PostgreSQL and verified local model
+files; no real external AI provider or hosted app was invoked.
