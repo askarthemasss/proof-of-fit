@@ -9,6 +9,7 @@ LIMITS_PER_MINUTE=MappingProxyType({
     Operation.DOCUMENT_EMBED:4,
     Operation.AGENT_RUN:20,
     Operation.AGENT_APPROVE:30,
+    Operation.ASSESSMENT_CREATE:20,
     Operation.ASSESSMENT_FEEDBACK:20,
     Operation.MEMORY_SAVE:12,
     Operation.MEMORY_SEARCH:20,

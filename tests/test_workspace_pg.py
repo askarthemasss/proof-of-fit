@@ -273,6 +273,53 @@ class WorkspacePostgresTests(unittest.TestCase):
             for identifier in hidden:
                 self.assertEqual(self.client.get(f"/api/workspace/assessments/{identifier}",headers=headers).status_code,404)
 
+    def test_assessment_creation_body_guard_admission_and_metadata(self):
+        import psycopg
+        from app.workspace_admin import create_tenant
+        from app.workspace_store import WorkspaceStore
+        from app.observability import Operation
+        from app.rate_control import LIMITS_PER_MINUTE
+        with psycopg.connect(self.admin) as conn:
+            principal=create_tenant(conn,"Assessment admission fixture","Operator")
+        h=self.auth(principal)
+        path="/api/workspace/assessments"
+        body={"label":"synthetic assessment","version":"1.23.8"}
+        marker="synthetic_not_for_response_or_trace"
+        invalid=self.client.post(path,headers=h,json={**body,"unknown":marker})
+        self.assertEqual(invalid.status_code,422)
+        self.assertNotIn(marker,invalid.text)
+        self.assertEqual(invalid.json(),{"detail":"Invalid assessment metadata"})
+        over=self.client.post(path,headers=h,json={**body,"label":marker*200})
+        self.assertEqual(over.status_code,413)
+        self.assertNotIn(marker,over.text)
+        # Chunked request without a known Content-Length exercises the actual stream cap.
+        over_stream=self.client.post(path,headers={**h,"Content-Type":"application/json"},
+            content=iter([b'{"label":"',b'x'*3000,b'x'*2000,b'","version":"1.23.8"}']))
+        self.assertEqual(over_stream.status_code,413)
+        self.assertEqual(self.client.post(path,headers={**h,"Content-Type":"text/plain"},content="x").status_code,415)
+        self.assertEqual(self.client.get(path,headers=h).json(),[])
+        saved=self.client.post(path,headers=h,json=body)
+        self.assertEqual(saved.status_code,201,saved.text)
+        self.assertFalse(saved.json()["evidence"]["live_verification"])
+        self.assertEqual(len(saved.json()["evidence"]["rows"]),12)
+        metric=self.client.get("/api/workspace/metrics",headers=h).json()
+        self.assertEqual(metric["event_count"],5)
+        row=next(x for x in metric["operations"] if x["operation"]=="assessment_create")
+        self.assertEqual((row["events"],row["rejected"]),(5,4))
+        self.assertNotIn(marker,str(metric))
+        for _ in range(2):
+            with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,_):
+                cursor.execute("UPDATE proof_fit.rate_limit SET hits=%s,bucket_start=date_trunc('minute',statement_timestamp()) WHERE operation=%s",
+                    (LIMITS_PER_MINUTE[Operation.ASSESSMENT_CREATE],Operation.ASSESSMENT_CREATE.value))
+            exhausted=self.client.post(path,headers=h,json={**body,"label":"not saved"})
+            if exhausted.status_code==429:break
+        self.assertEqual(exhausted.status_code,429,exhausted.text)
+        self.assertEqual(exhausted.headers["Retry-After"],"60")
+        self.assertEqual(len(self.client.get(path,headers=h).json()),1)
+        self.assertEqual(self.client.get(path,headers=self.auth(self.b)).status_code,200)
+        schema=self.client.get("/openapi.json").json()["paths"][path]["post"]["requestBody"]["content"]["application/json"]["schema"]
+        self.assertIn("label",schema["properties"])
+
     def test_model_input_cannot_forge_tenant_or_evidence(self):
         for extra in ({"tenant_id":str(self.b[0])},{"evidence":{"live_verification":True}}):
             r = self.client.post("/api/workspace/assessments",headers=self.auth(self.a),

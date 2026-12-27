@@ -74,8 +74,7 @@ def list_assessments(request: Request):
     with authorized(request) as (store,cursor,_):
         return [AssessmentSummary(**row) for row in store.list_assessments(cursor)]
 
-@router.post("/assessments", response_model=Assessment, status_code=201)
-def create_assessment(request: Request, body: AssessmentCreate):
+def persist_assessment(request: Request, body: AssessmentCreate):
     with authorized(request) as (store,cursor,principal):
         try:
             matrix = request.app.state.catalog.matrix(body.version, body.scenario_id)
@@ -86,6 +85,12 @@ def create_assessment(request: Request, body: AssessmentCreate):
         row = store.create_assessment(cursor,principal,body.label,body.version,body.scenario_id,
                                       matrix.model_dump(mode="json"))
         return Assessment(**row)
+
+@router.post("/assessments", response_model=Assessment, status_code=201,
+    openapi_extra={"requestBody":{"required":True,"content":{"application/json":{"schema":AssessmentCreate.model_json_schema()}}}})
+async def create_assessment(request: Request):
+    body=await bounded_json(request,AssessmentCreate,4096,invalid_detail="Invalid assessment metadata")
+    return await run_in_threadpool(persist_assessment,request,body)
 
 @router.get("/assessments/{assessment_id}", response_model=Assessment)
 def get_assessment(request: Request, assessment_id: UUID):
@@ -106,7 +111,7 @@ from .retrieval import (
     get_document, insert_document, list_documents, lexical_search,
 )
 
-async def bounded_json(request: Request, model, limit: int):
+async def bounded_json(request: Request, model, limit: int, *, invalid_detail: str = "Invalid source text or search metadata"):
     if request.headers.get("content-type","").split(";",1)[0].strip().lower()!="application/json":
         raise HTTPException(415,"Expected application/json")
     data=bytearray()
@@ -131,7 +136,7 @@ async def bounded_json(request: Request, model, limit: int):
         return model.model_validate_json(data)
     except ValidationError:
         # Avoid echoing customer document contents/metadata in error bodies.
-        raise HTTPException(422,"Invalid source text or search metadata") from None
+        raise HTTPException(422,invalid_detail) from None
 
 def persist_document(request: Request, document: DocumentCreate):
     with authorized(request) as (_,cursor,principal):
