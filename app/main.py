@@ -1,4 +1,4 @@
-"""Local-only, read-only product slice. For production add real auth and tenant boundaries."""
+"""Local historical archive and optional authenticated tenant workspace; not for public hosting."""
 from contextlib import asynccontextmanager
 from pathlib import Path
 from os import environ

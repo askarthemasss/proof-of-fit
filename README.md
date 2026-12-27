@@ -108,7 +108,7 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | POST | /api/workspace/assessments | Bearer | Save a server-computed historical snapshot |
 | GET | /api/workspace/assessments/{uuid} | Bearer | Tenant-scoped historical assessment; absent/other-tenant returns 404 |
 
-POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401; missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
+POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401 on syntactically valid requests; invalid request bodies may return 422 before credential processing. Missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
 
 ### Test the project
 
@@ -121,7 +121,7 @@ python -B -m unittest discover -s tests -v
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-The real database test harness starts randomly addressed loopback PostgreSQL with distinct generated SCRAM credentials, no Unix socket or external listener, applies the migration, and disposes of the instance. It tests actual authorization and forced RLS (including direct SQL), token expiration/revocation, immutable historical save/readback, forged tenant/evidence payloads and cross-tenant denial without leaking row existence. Never point tests at an existing database.
+The real database test harness starts randomly addressed loopback PostgreSQL with distinct generated SCRAM credentials, no Unix socket or external listener, applies the migration, and disposes of the instance. It tests actual authorization and forced RLS (including direct SQL), token expiration/revocation, immutable historical save/readback, forged tenant/evidence payloads, NUL label validation and cross-tenant denial without leaking row existence. Never point tests at an existing database.
 
 Optional end-to-end: with a locally installed `playwright-core` and Chromium, set `PLAYWRIGHT_MODULE` to its entrypoint and `CHROMIUM_EXECUTABLE` to Chromium, then run `python -B -m scripts.workspace_browser_smoke`. The runner creates and destroys its own PostgreSQL fixture; no model calls or external requests. It is not yet a hosted CI browser gate.
 
@@ -194,7 +194,7 @@ python3 -B -m proof_of_fit.reclassify evidence/run-3/gitea-1.23.8.json evidence/
 - Digest-sealed observations bind candidate/run and requirement; report verifier independently recomputes deterministic verdicts and the worksheet comparison. SHA-256 seals detect accidental tampering/inconsistent verdicts only, not a fully forged report from someone who controls the local store. Future authentic receipts require secure signing/attestation and independently trusted runner identity.
 - Actual evidence retained only necessary sanitized response fields and SHA-256 of originally received bytes; it does not claim to contain full raw provider data or cryptographic attestation. Hook HMAC checked against raw bytes in the local receiver; stored verification facts and digest, not secret.
 - Offline tests cover unapproved writes, external paths, wrong scopes, malformed or missing observations, cross-run/cross-candidate evidence, false green status, mismatched idempotency key, invalid or missing webhook proof, secret-field redaction, and the Gitea 201 correction. Scope is the defined tests only.
-- No general AI/agent inference, MCP transport, tenant service, browser dashboard, deployed queue, cloud or live provider integration beyond the two local actual instances yet. Product roadmap is conditional; see [BUILD_PLAN.md](BUILD_PLAN.md).
+- At Phase 0 there was no general AI/agent inference, MCP transport, tenant service, browser dashboard, deployed queue, cloud or live provider integration beyond the two local actual instances. Current local P1 workspace adds tenant storage and browser UI as described above, not the remaining production features. Product roadmap is conditional; see [BUILD_PLAN.md](BUILD_PLAN.md).
 
 ## Original Phase 0 proposed architecture (historical roadmap)
 
@@ -231,7 +231,7 @@ pip install -r requirements-app.txt
 python3 -B -m app.main
 ```
 
-Install command requires package-registry access when dependencies aren't cached. App starts only on `http://127.0.0.1:8765`; do not expose it via a public tunnel/proxy or change the bind address. The archive intentionally has no production authentication or database. Only disposable fixture evidence is included. The server never starts Gitea or calls its endpoints. Archive status is historical, not a live health check. Inbound webhook body hash is not an HTTP response hash; display them separately. Cross-origin browser requests and unexpected Host headers are rejected, CSP disables inline scripts and embedding, assets use same-origin fetch, and displayed text is escaped by the browser DOM. This is a defense-in-depth loopback demo, not a production security boundary.
+Install command requires package-registry access when dependencies aren't cached. App starts only on `http://127.0.0.1:8765`; do not expose it via a public tunnel/proxy or change the bind address. The original archive viewer intentionally has no production authentication or database. The separate current P1 workspace described above is optional and uses local tenant authentication. Only disposable fixture evidence is included. The server never starts Gitea or calls its endpoints. Archive status is historical, not a live health check. Inbound webhook body hash is not an HTTP response hash; display them separately. Cross-origin browser requests and unexpected Host headers are rejected, CSP disables inline scripts and embedding, assets use same-origin fetch, and displayed text is escaped by the browser DOM. This is a defense-in-depth loopback demo, not a production security boundary.
 
 ### Architecture
 
