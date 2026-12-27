@@ -16,7 +16,6 @@
             "tsConfig": "tsconfig.app.json",
             "outputPath": "dist/workspace",
             "styles": ["src/styles.css"],
-            "baseHref": "/workspace",
             "deployUrl": "/workspace-assets/",
             "optimization": {"scripts":true,"styles":{"minify":true,"inlineCritical":false},"fonts":false},
             "outputHashing": "all",
