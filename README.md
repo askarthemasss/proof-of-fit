@@ -132,7 +132,7 @@ python -m app.workspace_admin provision --tenant "Local sandbox" --name "Reviewe
 The CLI prints the credential once in your private terminal. Do not paste it into chat, URL, repository, screenshots or logs. The eight-hour credential can be revoked with the CLI `revoke --tenant-id UUID --member-id UUID`; this rejects subsequent requests. An already authorized in-flight transaction may finish. There is no public registration or refresh endpoint.
 6. In a **different** app shell, set `PROOF_FIT_DATABASE_URL` to the restricted login connection string via your local secret manager. Do not set the admin DSN in the app process. Start `python -B -m app.main`, bound to IPv4 loopback. Open `http://127.0.0.1:8765/workspace`. Existing archive viewer remains at `/`. Use the issued token to open the tenant workspace, save a snapshot and inspect it after re-login.
 
-This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. Per-member corpus/agent admission and execution metrics are implemented locally; no SSO, global/unauthenticated rate limit, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
+This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. Per-member assessment/corpus/agent admission and execution metrics are implemented locally; no SSO, global/unauthenticated rate limit, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
 
 ### API surface
 
@@ -144,7 +144,7 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | GET | /api/fixtures/{version}/receipts/{requirement_id} | None | Public historical receipt |
 | GET | /api/workspace/me | Bearer | Current scoped tenant/member |
 | GET | /api/workspace/assessments | Bearer | Latest 100 tenant-owned assessments |
-| POST | /api/workspace/assessments | Bearer | Save a server-computed historical snapshot |
+| POST | /api/workspace/assessments | Bearer | Save a server-computed historical snapshot; JSON ≤4 KiB, no-echo errors, 20/member/minute |
 | GET | /api/workspace/assessments/{uuid} | Bearer | Tenant-scoped historical assessment; absent/other-tenant returns 404 |
 | POST | /api/workspace/documents | Bearer | Ingest one manually supplied versioned plain-text source |
 | GET | /api/workspace/documents | Bearer | Recent 100 tenant source metadata records |
@@ -282,6 +282,10 @@ A proposed note is **not saved** until the member explicitly approves its exact 
 Durably recorded tool attempts include actual measured latency, outcome and SHA-256 identities for arguments, input schema and validated result. An unverified write rolls back both note and approval transition, so its failed attempt is not a committed tool receipt. Raw source text and the raw query are not persisted in these receipts. Source titles and citation URLs are retained as provided metadata; hashes are integrity IDs, not anonymization. Use only appropriate non-sensitive local data. A read can attempt twice for a structured/protocol error; a write is not automatically retried. The browser can refresh the recent runs after a lost response, or retry the same request identifier. This guarded workflow does not expose a remote MCP endpoint, call a language model, provide token/cost statistics, or implement general autonomous reasoning. The separate P3 corpus modes can perform opt-in local embedding and reranker inference. Durable notes are local run context, separate from optional explicitly consented vector memory. The official SDK initializes and sends real MCP tool requests, without network calls or credentials beyond the existing scoped database connection.
 
 ## P5: local execution observability and model controls
+
+### Persisted assessment admission
+
+Apply numbered migration `0009_assessment_admission.sql` for the assessment-create operation. Incoming JSON is stream-limited to 4,096 bytes, errors never echo rejected input, and the existing database-clock member admission allows 20 creation requests per minute. The immutable matrix is computed server-side; rejected requests perform no assessment writes. The activity dashboard records only bounded request outcome metadata, not raw assessment labels, credentials, or evidence.
 
 ### Member-private assessment usefulness feedback
 

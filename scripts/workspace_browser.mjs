@@ -236,6 +236,7 @@ await page.getByRole('button',{name:'Refresh metrics'}).click();
   await page.getByText('My execution metrics refreshed.').waitFor();
   const metricsPanel = page.locator('#workspace-metrics');
   assert.match(await metricsPanel.innerText(),/Corpus ingestion/);
+  assert.match(await metricsPanel.innerText(),/Assessment snapshot creation/);
   assert.match(await metricsPanel.innerText(),/Assessment usefulness feedback/);
   assert.match(await metricsPanel.innerText(),/Corpus search/);
   assert.match(await metricsPanel.innerText(),/Agent run/);
