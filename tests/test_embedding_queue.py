@@ -127,6 +127,29 @@ class QueuePostgresTests(TestCase):
         self.assertEqual(self.enqueue(job).json(),outcome)
         self.assertIsNone(self.claim())
 
+    def test_worker_uses_sync_embedding_budget_without_consuming_attempt(self):
+        from app.embedding_worker import work_once
+        from app.rate_control import reserve_operation
+        from app.observability import Operation
+        class ModelFixture:
+            def embed(self,texts):
+                return [[0.1]*384 for _ in texts]
+        job=self.enqueue().json()["id"]
+        with self.store.scoped(self.owner[2]) as (cur,p):
+            self.assertTrue(reserve_operation(cur,p,Operation.DOCUMENT_EMBED))
+            # A future saturated bucket avoids a flaky minute boundary in tests.
+            cur.execute("""UPDATE proof_fit.rate_limit SET hits=4,bucket_start=statement_timestamp()+interval '2 minutes'
+                WHERE operation='document_embed'""")
+        self.assertEqual(work_once(self.store,self.owner[2],ModelFixture()),"rate_limited")
+        self.assertEqual(self.detail(job).json()["attempts"],0)
+        self.assertEqual(self.detail(job).json()["state"],"queued")
+        with self.store.scoped(self.owner[2]) as (cur,_):
+            cur.execute("UPDATE proof_fit.rate_limit SET bucket_start=statement_timestamp()-interval '2 minutes' WHERE operation='document_embed'")
+        self.assertEqual(work_once(self.store,self.owner[2],ModelFixture()),"succeeded")
+        with self.store.scoped(self.owner[2]) as (cur,_):
+            cur.execute("SELECT status,error_code FROM proof_fit.trace_event WHERE operation='embedding_worker' ORDER BY created_at")
+            self.assertEqual(cur.fetchall(),[{"status":"rejected","error_code":"rate_limited"},{"status":"ok","error_code":None}])
+
     def test_worker_process_exit_after_committed_claim(self):
         from app.embedding_worker import work_once
         class ModelFixture:
@@ -187,3 +210,8 @@ os._exit(27)
             "query":"deferred document embedding","source_version":"v1","mode":"semantic","limit":3})
         self.assertEqual(response.status_code,200,response.text)
         self.assertEqual(response.json()[0]["document_id"],self.document)
+        with self.store.scoped(self.owner[2]) as (cur,_):
+            cur.execute("SELECT operation,input_tokens,cost_provenance FROM proof_fit.trace_event WHERE operation IN ('embedding_worker','embedding_batch')")
+            rows=cur.fetchall()
+        self.assertTrue(any(r["operation"]=="embedding_worker" and r["cost_provenance"]=="no_provider_charge" for r in rows))
+        self.assertTrue(any(r["operation"]=="embedding_batch" and r["input_tokens"]>0 for r in rows))

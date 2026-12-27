@@ -49,3 +49,11 @@ WITH CHECK (tenant_id::text=current_setting('proof_fit.tenant_id',true) AND memb
 GRANT SELECT,INSERT ON proof_fit.embedding_job,proof_fit.embedding_attempt TO proof_fit_app;
 GRANT UPDATE(state,attempts,lease_id,lease_expires_at,error_code,embedded_chunks,updated_at) ON proof_fit.embedding_job TO proof_fit_app;
 GRANT UPDATE(state,finished_at,error_code) ON proof_fit.embedding_attempt TO proof_fit_app;
+
+-- P5 operation allowlists: keep prior observations/admission counters valid.
+ALTER TABLE proof_fit.trace_event DROP CONSTRAINT trace_event_operation_check;
+ALTER TABLE proof_fit.trace_event ADD CONSTRAINT trace_event_operation_check CHECK
+ (operation IN ('corpus_ingest','corpus_search','document_embed','agent_run','agent_approve','structured_attempt','embedding_batch','rerank_batch','embedding_enqueue','embedding_cancel','embedding_worker'));
+ALTER TABLE proof_fit.rate_limit DROP CONSTRAINT rate_limit_operation_check;
+ALTER TABLE proof_fit.rate_limit ADD CONSTRAINT rate_limit_operation_check CHECK
+ (operation IN ('corpus_ingest','corpus_search','document_embed','agent_run','agent_approve','embedding_enqueue','embedding_cancel'));
