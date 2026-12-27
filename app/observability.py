@@ -23,6 +23,7 @@ class Operation(str, Enum):
     AGENT_RUN = "agent_run"
     AGENT_APPROVE = "agent_approve"
     STRUCTURED_ATTEMPT = "structured_attempt"
+    ASSESSMENT_FEEDBACK = "assessment_feedback"
     MEMORY_SAVE = "memory_save"
     MEMORY_SEARCH = "memory_search"
     EMBEDDING_ENQUEUE = "embedding_enqueue"

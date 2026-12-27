@@ -68,7 +68,7 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | --- | --- |
 | Web UI | Angular 22.3.4, strict TypeScript, responsive CSS and signals; legacy read-only archive explorer remains available |
 | API | FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1; structured historical matrix and scoped assessment endpoints |
-| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding and member-private memory tables |
+| Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding and member-private memory/feedback tables |
 | Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations; opt-in real ONNX MiniLM 384-d exact cosine, RRF and local cross-encoder reranking |
 | Guarded agent | Pinned MCP Python SDK 1.29.0, fixed scripted plan, validated structured tool receipts, member/tenant-scoped durable runs and digest-bound local note approval |
 | Long-term memory | Explicit member-authored summary, pinned local 384-d embedding, versioned source citation, scoped cosine search, active-row forget; no automatic agent recall |
@@ -115,7 +115,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent, observability/admission or queue and consented-memory tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent, observability/admission or queue, consented-memory and private assessment-feedback tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -149,6 +149,7 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | POST | /api/workspace/documents | Bearer | Ingest one manually supplied versioned plain-text source |
 | GET | /api/workspace/documents | Bearer | Recent 100 tenant source metadata records |
 | GET | /api/workspace/documents/{uuid} | Bearer | Tenant source metadata; absent/other-tenant returns 404 |
+| GET / POST | /api/workspace/assessments/{id}/feedback | Bearer | Member-private latest usefulness rating and bounded recent counts; POST rating helpful/not_helpful/null |
 | POST | /api/workspace/search | Bearer | Version-filtered cited chunks; mode lexical (default), semantic or hybrid |
 | GET | /api/workspace/retrieval-capabilities | Bearer | Enabled retrieval modes |
 | GET | /api/workspace/memory | Bearer | List up to 100 member-private memory summaries, with citation metadata |
@@ -281,6 +282,19 @@ A proposed note is **not saved** until the member explicitly approves its exact 
 Durably recorded tool attempts include actual measured latency, outcome and SHA-256 identities for arguments, input schema and validated result. An unverified write rolls back both note and approval transition, so its failed attempt is not a committed tool receipt. Raw source text and the raw query are not persisted in these receipts. Source titles and citation URLs are retained as provided metadata; hashes are integrity IDs, not anonymization. Use only appropriate non-sensitive local data. A read can attempt twice for a structured/protocol error; a write is not automatically retried. The browser can refresh the recent runs after a lost response, or retry the same request identifier. This guarded workflow does not expose a remote MCP endpoint, call a language model, provide token/cost statistics, or implement general autonomous reasoning. The separate P3 corpus modes can perform opt-in local embedding and reranker inference. Durable notes are local run context, separate from optional explicitly consented vector memory. The official SDK initializes and sends real MCP tool requests, without network calls or credentials beyond the existing scoped database connection.
 
 ## P5: local execution observability and model controls
+
+### Member-private assessment usefulness feedback
+
+Apply numbered migration `0008_assessment_feedback.sql`. Open a persisted assessment, select **Helpful** or **Not helpful**, or clear your rating. The member sees their current rating and counts for up to 100 most recently rated assessments, not other members' opinions. An explicit refresh reconciles an uncertain write without retrying it. No free text, external model call, aggregate tenant profiling, or inferred correctness; neither evidence nor verdict is changed. POST accepts only `{"rating":"helpful"}`, `{"rating":"not_helpful"}` or `{"rating":null}`. Forced member RLS, composite tenant/assessment and member foreign keys, narrow update privileges, and a database-backed 20-write/minute admission budget are checked. The dashboard traces mutation metadata only.
+
+```mermaid
+flowchart LR
+  A[Persisted immutable assessment] --> U[Member reviews evidence]
+  U -->|Explicit rating| F[Authenticated feedback API]
+  F -->|Member RLS, one current vote| P[(PostgreSQL feedback)]
+  P -->|Exact rating and latest 100 counts| U
+  F -->|Metadata only| M[Measured activity dashboard]
+```
 
 See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. No generated answer, authoritative LLM judge or public hosting is claimed. P9 below separately evaluates a real local LLM without enabling it in the app.
 

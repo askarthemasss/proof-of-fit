@@ -1,0 +1,15 @@
+<section class="panel" aria-label="Private assessment usefulness feedback">
+  <div class="section-title">
+    <div><p class="eyebrow">MEMBER FEEDBACK</p><h3>Was this evidence useful?</h3></div>
+    <button class="secondary" [disabled]="busy()" (click)="refresh()">Refresh feedback</button>
+  </div>
+  <p>Your private opinion is not a verification verdict or model quality metric. Nothing here changes the pinned evidence.</p>
+  @if(data();as row){
+    <p>Your rating: <strong>{{row.rating===null?'Not rated':row.rating==='helpful'?'Helpful':'Not helpful'}}</strong></p>
+    <button class="secondary" [disabled]="busy()" [attr.aria-pressed]="row.rating==='helpful'" (click)="save('helpful')">Helpful</button>
+    <button class="secondary" [disabled]="busy()" [attr.aria-pressed]="row.rating==='not_helpful'" (click)="save('not_helpful')">Not helpful</button>
+    <button class="secondary" [disabled]="busy()||row.rating===null" (click)="save(null)">Clear feedback</button>
+    <p><small>Your {{row.truncated?'latest 100 rated assessments':'rated assessments'}}: {{row.helpful}} helpful · {{row.not_helpful}} not helpful.</small></p>
+  } @else {<p>Rating unavailable until refreshed.</p>}
+  <p role="status">{{status()}}</p>
+</section>

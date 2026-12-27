@@ -154,6 +154,7 @@ class WorkspacePostgresTests(unittest.TestCase):
         for operation,target,body in (
             (Operation.DOCUMENT_EMBED,"/api/workspace/documents/"+uuid4().hex+"/embed",None),
             (Operation.AGENT_APPROVE,"/api/workspace/agent-runs/"+uuid4().hex+"/approve",{"effect_sha256":"0"*64}),
+            (Operation.ASSESSMENT_FEEDBACK,"/api/workspace/assessments/"+uuid4().hex+"/feedback",{"rating":"helpful"}),
         ):
             with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,identity):
                 self.assertTrue(reserve_operation(cursor,identity,operation))
@@ -191,6 +192,66 @@ class WorkspacePostgresTests(unittest.TestCase):
             absent = self.client.get(f"/api/workspace/assessments/{uuid4()}",headers=header)
             denied = self.client.get(f"/api/workspace/assessments/{other['id']}",headers=header)
             self.assertEqual((denied.status_code,denied.json()),(absent.status_code,absent.json()))
+
+    def test_member_private_assessment_feedback(self):
+        from app.workspace_store import WorkspaceStore
+        import psycopg
+        member,token=uuid4(),token_urlsafe(32)
+        with psycopg.connect(self.admin) as conn:
+            conn.execute("INSERT INTO proof_fit.member(tenant_id,id,display_name) VALUES (%s,%s,'Feedback peer')",(self.a[0],member))
+            conn.execute("INSERT INTO proof_fit.access_token(digest,tenant_id,member_id,expires_at) VALUES (%s,%s,%s,statement_timestamp()+interval '8 hours')",
+                (hashlib.sha256(token.encode()).digest(),self.a[0],member))
+        peer=(self.a[0],member,token)
+        row=self.save(self.a,"Feedback proof")
+        path=f"/api/workspace/assessments/{row['id']}/feedback"
+        own,other,outsider=self.auth(self.a),self.auth(peer),self.auth(self.b)
+        self.assertEqual(self.client.get(path).status_code,401)
+        self.assertEqual(self.client.get(path,headers=outsider).status_code,404)
+        self.assertEqual(self.client.post(path,headers=outsider,json={"rating":"helpful"}).status_code,404)
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":"fake"}).status_code,422)
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":"helpful","text":"secret"}).status_code,422)
+        self.assertEqual(self.client.get(path,headers=own).json()["rating"],None)
+        helpful=self.client.post(path,headers=own,json={"rating":"helpful"})
+        self.assertEqual(helpful.status_code,200,helpful.text)
+        helpful=helpful.json()
+        self.assertEqual((helpful["rating"],helpful["helpful"],helpful["not_helpful"]),("helpful",1,0))
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":"helpful"}).json(),helpful)
+        self.assertEqual(self.client.get(path,headers=other).json(),{"rating":None,"updated_at":None,"helpful":0,"not_helpful":0,"truncated":False})
+        self.assertEqual(self.client.post(path,headers=other,json={"rating":"not_helpful"}).json()["not_helpful"],1)
+        self.assertEqual(self.client.get(path,headers=own).json(),helpful)
+        with WorkspaceStore(self.dsn).scoped(peer[2]) as (cursor,_):
+            cursor.execute("SELECT rating FROM proof_fit.assessment_feedback WHERE assessment_id=%s",(row["id"],))
+            self.assertEqual(cursor.fetchall(),[{"rating":"not_helpful"}])
+        changed=self.client.post(path,headers=own,json={"rating":"not_helpful"}).json()
+        self.assertEqual((changed["helpful"],changed["not_helpful"]),(0,1))
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":None}).json()["rating"],None)
+        self.assertEqual(self.client.post(path,headers=own,json={"rating":None}).json()["not_helpful"],0)
+        self.assertEqual(self.client.get(path,headers=other).json()["rating"],"not_helpful")
+        self.assertEqual(self.client.get(f"/api/workspace/assessments/{row['id']}",headers=own).json(),row)
+
+    def test_feedback_summary_bounded_and_member_rls(self):
+        import psycopg
+        from app.workspace_admin import create_tenant
+        from app.workspace_store import WorkspaceStore
+        with psycopg.connect(self.admin) as conn:
+            principal=create_tenant(conn,"Feedback counts fixture","Operator")
+        with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,identity):
+            ids=[uuid4() for _ in range(101)]
+            # Deliberately older helpful entry outside the recent bound.
+            for index,identifier in enumerate(ids):
+                cursor.execute("INSERT INTO proof_fit.assessment(id,tenant_id,created_by,label,version,evidence) VALUES (%s,%s,%s,'Fixture','1.23.8','{}')",
+                    (identifier,identity["tenant_id"],identity["member_id"]))
+                cursor.execute("INSERT INTO proof_fit.assessment_feedback(tenant_id,member_id,assessment_id,rating,updated_at) VALUES (%s,%s,%s,%s,statement_timestamp()+%s*interval '1 second')",
+                    (identity["tenant_id"],identity["member_id"],identifier,"helpful" if index==0 else "not_helpful",index))
+        view=self.client.get(f"/api/workspace/assessments/{ids[0]}/feedback",headers=self.auth(principal)).json()
+        self.assertEqual((view["rating"],view["helpful"],view["not_helpful"],view["truncated"]),("helpful",0,100,True))
+        with WorkspaceStore(self.dsn).connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT count(*) AS n FROM proof_fit.assessment_feedback")
+                self.assertEqual(cursor.fetchone()["n"],0)
+        with WorkspaceStore(self.dsn).scoped(principal[2]) as (cursor,_):
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                cursor.execute("UPDATE proof_fit.assessment_feedback SET member_id=member_id")
 
     def test_concurrent_alternating_tenant_requests(self):
         # Concurrent real DB-backed requests must not bleed transaction scope.
