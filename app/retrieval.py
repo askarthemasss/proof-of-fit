@@ -47,7 +47,9 @@ class DocumentCreate(Strict):
         valid_text(url)
         try:
             parts=urlsplit(url)
-            if parts.scheme!="https" or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or any(c.isspace() or ord(c)<32 for c in url):
+            # Validate port syntax and forbid any userinfo marker (including empty username).
+            _ = parts.port
+            if parts.scheme!="https" or not parts.hostname or parts.username is not None or parts.password is not None or parts.query or parts.fragment or "\\" in url or any(c.isspace() or ord(c)<32 for c in url):
                 raise ValueError
         except ValueError:
             raise ValueError("Use an HTTPS citation URL without credentials, queries or fragments") from None

@@ -246,6 +246,8 @@ class WorkspacePostgresTests(unittest.TestCase):
         h=self.auth(self.a)
         invalid=(
             {"source_url":"javascript:alert(1)"},
+            {"source_url":"https://@docs.example.invalid/fixture"},
+            {"source_url":"https://docs.example.invalid:abc/fixture"},
             {"source_url":"https://secret:password@docs.example.invalid/fixture"},
             {"source_url":"https://example.invalid/?token=harmlesssecret"},
             {"text":"x\x00y"},
