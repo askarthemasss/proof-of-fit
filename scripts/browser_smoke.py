@@ -49,6 +49,9 @@ def main():
                 page.locator("#scenario").select_option(label="pagination/token docs snapshot changed")
                 expect(page.locator("#summary")).to_contain_text("4 stale in simulation")
                 expect(page.locator("#rows .stale")).to_have_count(4)
+                for width in (320, 375, 640, 1280):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    assert page.evaluate("document.documentElement.scrollWidth") == width, f"document overflow at {width}px"
                 assert not errors, errors
                 if args.screenshot:
                     page.screenshot(path=str(args.screenshot), full_page=True)
