@@ -84,6 +84,28 @@ try {
   const recovered=await page.request.get(base+'/api/workspace/documents',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(recovered.status(),200);
   assert.equal((await recovered.json()).filter(x=>x.title==='Recovered uncertain source').length,1);
+  // Browser queue enqueue returns a durable record; deliberately lose the response.
+  const queueDoc = (await recovered.json()).find(x=>x.title==='Recovered uncertain source');
+  await page.getByLabel('Document to embed').selectOption(queueDoc.id);
+  await page.route(base+'/api/workspace/embedding-jobs',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const response=await route.fetch();
+    assert.equal(response.status(),201);
+    deliberateLostResponse=true;
+    await route.abort('failed');
+  },{times:1});
+  await page.getByRole('button',{name:'Queue embedding'}).click();
+  await page.getByText('Enqueue not confirmed. Refresh or retry the same job identifier.').waitFor();
+  await page.getByRole('button',{name:'Refresh jobs'}).click();
+  await page.getByText('Queue status refreshed; execution requires an explicit local worker.').waitFor();
+  await page.getByText('queued · 0 / 3 attempts').waitFor();
+  const queueResponse=await page.request.get(base+'/api/workspace/embedding-jobs',{headers:{Authorization:'Bearer '+tokens[0]}});
+  const queueRows=await queueResponse.json();
+  assert.equal(queueRows.length,1);
+  const queuedJob=queueRows[0];
+  await page.getByRole('button',{name:'Cancel queued job'}).click();
+  await page.getByText('Queued job cancelled.').waitFor();
+  await page.getByText('cancelled · 0 / 3 attempts').waitFor();
   // Actual local MCP planning and explicit approval against the ingested corpus.
   await page.locator('#agent-version').fill('browser-source-v1');
   await page.locator('#agent-query').fill('chunkproof');
@@ -144,6 +166,8 @@ try {
   assert.equal(results.status(),404);
   const hiddenRun=await page.request.get(base+'/api/workspace/agent-runs/'+agentRun.id,{headers:{Authorization:'Bearer '+tokens[1]}});
   assert.equal(hiddenRun.status(),404);
+  assert.equal((await page.request.get(base+'/api/workspace/embedding-jobs/'+queuedJob.id,{headers:{Authorization:'Bearer '+tokens[1]}})).status(),404);
+  await page.getByText('No embedding jobs recorded by this member.').waitFor();
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
   await page.reload();
   await page.getByRole('heading',{name:'Open your workspace'}).waitFor();
@@ -154,5 +178,5 @@ try {
   assert.equal(await page.locator('.evidence-row').count(),12);
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, zero unexpected JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, durable queue lost-response reconciliation/cancel/tenant isolation, zero unexpected JS errors/outbound requests.');
 } finally { await browser.close(); }
