@@ -17,12 +17,17 @@ FRONTEND = STATIC.parent.parent / "frontend" / "dist" / "workspace" / "browser"
 async def lifespan(app):
     app.state.catalog = Catalog()
     app.state.workspace = None
+    app.state.models = None
     dsn = environ.get("PROOF_FIT_DATABASE_URL")
     if dsn:
         from .workspace_store import WorkspaceStore
         store = WorkspaceStore(dsn)
         store.validate_role()
         app.state.workspace = store
+        model_dir = environ.get("PROOF_FIT_MODEL_DIR")
+        if model_dir:
+            from .semantic_models import LocalModels
+            app.state.models = LocalModels(Path(model_dir))
     yield
 
 app = FastAPI(title="Proof-of-Fit archive viewer", version="0.1.0", lifespan=lifespan,

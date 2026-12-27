@@ -135,7 +135,16 @@ async def bounded_json(request: Request, model, limit: int):
 
 def persist_document(request: Request, document: DocumentCreate):
     with authorized(request) as (_,cursor,principal):
-        return DocumentSummary(**insert_document(cursor,principal,document))
+        row=insert_document(cursor,principal,document)
+        models=getattr(request.app.state,"models",None)
+        if models is not None:
+            from .semantic_retrieval import index_document
+            from .semantic_models import ModelUnavailable
+            try:
+                index_document(cursor,principal,row["id"],models)
+            except ModelUnavailable:
+                raise HTTPException(503,"Local model inference unavailable") from None
+        return DocumentSummary(**row)
 
 @router.post("/documents",response_model=DocumentSummary,status_code=201)
 async def create_document(request: Request):
@@ -155,9 +164,45 @@ def document_detail(request: Request,document_id: UUID):
             raise HTTPException(404,"Unknown source document")
         return DocumentSummary(**row)
 
+@router.get("/retrieval-capabilities")
+def retrieval_capabilities(request: Request):
+    with authorized(request):
+        enabled=getattr(request.app.state,"models",None) is not None
+        return {"modes":["lexical","semantic","hybrid"] if enabled else ["lexical"],"local_model_enabled":enabled}
+
+@router.post("/documents/{document_id}/embed")
+def embed_document(request: Request,document_id: UUID):
+    from .semantic_retrieval import index_document
+    from .semantic_models import MODEL_ID,ModelUnavailable
+    with authorized(request) as (_,cursor,principal):
+        if get_document(cursor,document_id) is None:
+            raise HTTPException(404,"Unknown source document")
+        models=getattr(request.app.state,"models",None)
+        if models is None:
+            raise HTTPException(503,"Local semantic models disabled")
+        try:
+            count=index_document(cursor,principal,document_id,models)
+        except ModelUnavailable:
+            raise HTTPException(503,"Local model inference unavailable") from None
+        return {"embedded_chunks":count,"model_id":MODEL_ID}
+
 def perform_search(request: Request,body: SearchRequest):
     with authorized(request) as (_,cursor,_):
-        return [SearchHit(**row) for row in lexical_search(cursor,body)]
+        if body.mode=="lexical":
+            return [SearchHit(**row) for row in lexical_search(cursor,body)]
+        from .semantic_retrieval import semantic_search,CorpusIncomplete,CorpusTooLarge
+        from .semantic_models import ModelUnavailable
+        models=getattr(request.app.state,"models",None)
+        if models is None:
+            raise HTTPException(503,"Local semantic models disabled")
+        try:
+            return [SearchHit(**row) for row in semantic_search(cursor,body,models)]
+        except CorpusIncomplete:
+            raise HTTPException(409,"Embed every document in this version before semantic search") from None
+        except CorpusTooLarge:
+            raise HTTPException(409,"Version exceeds bounded semantic corpus size (512 chunks)") from None
+        except ModelUnavailable:
+            raise HTTPException(503,"Local model inference unavailable") from None
 
 @router.post("/search",response_model=list[SearchHit])
 async def search_documents(request: Request):

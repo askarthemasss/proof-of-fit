@@ -1,7 +1,7 @@
 """Bounded plain text ingestion and lexical retrieval; no fetching/model execution."""
 from dataclasses import dataclass
 import hashlib
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 from datetime import datetime
@@ -84,11 +84,17 @@ class SearchHit(Strict):
     end_offset: int
     text: str
     rank: float
+    retrieval_mode: Literal["lexical","semantic","hybrid"] = "lexical"
+    semantic_score: float | None = None
+    fusion_score: float | None = None
+    embedding_model: str | None = None
+    rerank_model: str | None = None
 
 class SearchRequest(Strict):
     query: Annotated[str,StringConstraints(strip_whitespace=True,min_length=1,max_length=250)]
     source_version: SourceVersion
     limit: int=5
+    mode: Literal["lexical","semantic","hybrid"] = "lexical"
 
     @field_validator("query","source_version")
     @classmethod
