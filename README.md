@@ -78,7 +78,7 @@ sequenceDiagram
     API-->>UI: Authorized profile
     Operator->>UI: Select version/replay and save
     UI->>API: POST /api/workspace/assessments
-    API->>API: Validate archive; compute historical matrix
+    API->>API: Validate archive and compute historical matrix
     API->>DB: Transaction-local tenant scope + RLS INSERT
     DB-->>API: Persisted assessment
     API-->>UI: 201 historical evidence snapshot
@@ -209,7 +209,7 @@ sequenceDiagram
     API-->>UI: Exact note-effect digest / abstain
     Member->>UI: Review citations and explicitly approve
     UI->>API: POST approve with exact effect hash
-    API->>DB: Lock run; verify digest, membership and expiry
+    API->>DB: Lock run and verify digest, membership and expiry
     API->>M: initialize, list_tools, save_evidence_note
     M->>DB: One member-scoped note
     M-->>API: Structured effect receipt
