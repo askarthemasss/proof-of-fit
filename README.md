@@ -38,7 +38,7 @@ flowchart LR
 | Persistence | PostgreSQL SQL migration, psycopg 3.3.11, JSONB snapshots and forced RLS |
 | Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
-| Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, optional Chromium end-to-end |
+| Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
 | Planned (not implemented) | Hybrid RAG + pgvector, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, model evals/metrics, production auth and deployment |
 
@@ -123,7 +123,13 @@ python -B -m unittest discover -s tests -v
 
 The real database test harness starts randomly addressed loopback PostgreSQL with distinct generated SCRAM credentials, no Unix socket or external listener, applies the migration, and disposes of the instance. It tests actual authorization and forced RLS (including direct SQL), token expiration/revocation, immutable historical save/readback, forged tenant/evidence payloads, NUL label validation and cross-tenant denial without leaking row existence. Never point tests at an existing database.
 
-Optional end-to-end: with a locally installed `playwright-core` and Chromium, set `PLAYWRIGHT_MODULE` to its entrypoint and `CHROMIUM_EXECUTABLE` to Chromium, then run `python -B -m scripts.workspace_browser_smoke`. The runner creates and destroys its own PostgreSQL fixture; no model calls or external requests. It is not yet a hosted CI browser gate.
+Run the end-to-end smoke from the repository root (Linux x86_64, using the pinned Playwright and bundled Chromium test binary installed by npm):
+```sh
+PLAYWRIGHT_MODULE="$PWD/frontend/node_modules/playwright-core/index.js" \
+CHROMIUM_MODULE="$PWD/frontend/node_modules/@sparticuz/chromium/build/index.js" \
+python -B -m scripts.workspace_browser_smoke
+```
+Alternatively use a locally installed Chromium via `CHROMIUM_EXECUTABLE` and set `PLAYWRIGHT_MODULE` to its Playwright entrypoint. The runner creates and destroys its own PostgreSQL fixture. Browser tests perform no model calls or external requests. The CI workflow declares this same browser step; hosted results can be inspected once the workflow executes.
 
 ## Research history: Phase 0
 

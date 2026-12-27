@@ -36,3 +36,8 @@ jobs:
         run: |
           npm ci --no-fund --no-audit
           npm run build
+      - name: Browser smoke against real disposable PostgreSQL
+        env:
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/frontend/node_modules/playwright-core/index.js
+          CHROMIUM_MODULE: ${{ github.workspace }}/frontend/node_modules/@sparticuz/chromium/build/index.js
+        run: python -B -m scripts.workspace_browser_smoke
