@@ -1,5 +1,6 @@
 """Observability records execution metadata, not private prompts or inputs."""
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
@@ -145,6 +146,45 @@ class TracePostgresTests(unittest.TestCase):
     def request(self, token):
         return SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(workspace=self.store)),
                                headers=Headers({"Authorization":"Bearer "+token}))
+
+    def test_concurrent_rate_limit_and_scope(self):
+        from app.rate_control import reserve_operation, verify_rate_table
+        # Member A and member C each get independent full budgets despite
+        # sharing tenant membership; tenant B cannot read or mutate A's row.
+        def attempt(token):
+            with self.store.scoped(token) as (cursor,principal):
+                return reserve_operation(cursor,principal,Operation.CORPUS_INGEST)
+        with self.store.scoped(self.a[2]) as (cursor,_):
+            verify_rate_table(cursor)
+        for _round in range(2):
+            with self.store.scoped(self.a[2]) as (cursor,_):
+                cursor.execute("UPDATE proof_fit.rate_limit SET bucket_start=statement_timestamp()-interval '1 day' WHERE operation='corpus_ingest'")
+                cursor.execute("SELECT date_trunc('minute',statement_timestamp()) AS minute")
+                before=cursor.fetchone()["minute"]
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                admissions=list(pool.map(attempt,[self.a[2]]*16))
+            with self.store.scoped(self.a[2]) as (cursor,_):
+                cursor.execute("SELECT hits,bucket_start,date_trunc('minute',statement_timestamp()) AS minute FROM proof_fit.rate_limit WHERE operation='corpus_ingest'")
+                row=cursor.fetchone()
+                self.assertLessEqual(row["hits"],12)
+            if before==row["minute"]:
+                self.assertEqual(sum(admissions),12)
+                self.assertEqual(row["hits"],12)
+                break
+        else:
+            self.fail("Concurrent rate test crossed two minute boundaries")
+        self.assertTrue(attempt(self.b[2]))
+        self.assertTrue(attempt(self.c[2]))
+        with self.store.scoped(self.b[2]) as (cursor,_):
+            cursor.execute("SELECT hits FROM proof_fit.rate_limit WHERE tenant_id=%s AND member_id=%s",(self.a[0],self.a[1]))
+            self.assertIsNone(cursor.fetchone())
+        # Test stale bucket renewal without waiting for a full minute.
+        with self.store.scoped(self.a[2]) as (cursor,_):
+            cursor.execute("UPDATE proof_fit.rate_limit SET bucket_start=statement_timestamp()-interval '1 day' WHERE operation='corpus_ingest'")
+        self.assertTrue(attempt(self.a[2]))
+        with self.store.scoped(self.a[2]) as (cursor,_):
+            cursor.execute("SELECT hits FROM proof_fit.rate_limit WHERE operation='corpus_ingest'")
+            self.assertEqual(cursor.fetchone()["hits"],1)
 
     def test_member_scope_and_immutable_events(self):
         import psycopg

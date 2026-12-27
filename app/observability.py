@@ -24,7 +24,7 @@ class Operation(str, Enum):
 
 VersionId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,95}$")]
 TokenCount = Annotated[int, Field(ge=0, le=1_000_000_000, strict=True)]
-ErrorCode = Literal["invalid_input","not_allowed","not_found","conflict","unavailable","internal_error","invalid_output","timeout","adapter_error"]
+ErrorCode = Literal["invalid_input","not_allowed","not_found","conflict","unavailable","internal_error","invalid_output","timeout","adapter_error","rate_limited"]
 CostSource = Literal["unmeasured","no_provider_charge","provider_reported"]
 Money = Annotated[Decimal, Field(ge=0,max_digits=20,decimal_places=8,allow_inf_nan=False)]
 
@@ -83,7 +83,7 @@ def failure_code(exc: Exception):
     # Do not persist class names, exception strings, HTTP detail, or payloads.
     status = getattr(exc,"status_code",None)
     if isinstance(status,int) and 400 <= status < 500:
-        return "rejected", {401:"not_allowed",403:"not_allowed",404:"not_found",409:"conflict"}.get(status,"invalid_input")
+        return "rejected", {401:"not_allowed",403:"not_allowed",404:"not_found",409:"conflict",429:"rate_limited"}.get(status,"invalid_input")
     if status==503:
         return "error", "unavailable"
     if isinstance(exc,TimeoutError):

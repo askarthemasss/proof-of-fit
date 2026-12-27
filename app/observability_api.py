@@ -3,6 +3,9 @@ from time import perf_counter_ns
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+from psycopg import Error as DatabaseError
+from .rate_control import reserve_operation
 
 from .observability import Operation, WorkspaceMetrics, TraceEvent, append_event, failure_code, load_metrics, log
 from .workspace_api import authorized
@@ -49,6 +52,22 @@ def record_http_trace(request: Request, operation: Operation, duration_ms: float
     except Exception:
         log.warning("Workspace request trace could not be persisted")
 
+def admit_http_request(request: Request, operation: Operation) -> bool | None:
+    """Return None for invalid authentication; original endpoint returns 401."""
+    store=getattr(request.app.state,"workspace",None)
+    headers=request.headers.getlist("authorization")
+    if store is None or len(headers)!=1:
+        return None
+    scheme, _, token=headers[0].partition(" ")
+    if scheme.lower()!="bearer" or not token:
+        return None
+    try:
+        with store.scoped(token) as (cursor,principal):
+            return reserve_operation(cursor,principal,operation)
+    except AuthenticationError:
+        return None
+
+
 async def traced_response(request: Request, call_next):
     operation=request_operation(request)
     if operation is None:
@@ -56,7 +75,15 @@ async def traced_response(request: Request, call_next):
     start=perf_counter_ns()
     attributable=False
     try:
-        response=await call_next(request)
+        try:
+            admitted=await run_in_threadpool(admit_http_request,request,operation)
+        except DatabaseError:
+            response=JSONResponse({"detail":"Workspace admission unavailable"},status_code=503)
+        else:
+            if admitted is False:
+                response=JSONResponse({"detail":"Workspace request limit reached"},status_code=429,headers={"Retry-After":"60"})
+            else:
+                response=await call_next(request)
         status,error_code=trace_outcome(response.status_code)
         attributable=True
         return response
