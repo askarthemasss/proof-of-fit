@@ -44,7 +44,7 @@ class HostedAppTests(unittest.TestCase):
     def test_http_middleware_and_unauthenticated_api(self):
         # Actual routes/middleware and startup policy are exercised here;
         # the independent PostgreSQL bootstrap test verifies real role access.
-        with patch.dict(os.environ, ENV, clear=True), patch.object(HostingPolicy, "validate_runtime_role"):
+        with patch.dict(os.environ, ENV, clear=True), patch.object(HostingPolicy, "validate_runtime_role"), patch("app.agent_runtime.validate_agent_role"):
             app = load_app()
             with TestClient(app, base_url=ORIGIN) as client:
                 response = client.get("/healthz")

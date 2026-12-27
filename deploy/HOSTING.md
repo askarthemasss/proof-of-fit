@@ -82,7 +82,7 @@ authorized free resource is required; no placeholder credentials.
    of malformed/forged forwarding/origin headers, and explicit startup
    failure if workspace DB credentials are missing. Do not globally allow
    hosts, accept arbitrary CORS, or turn off tenant checks. Require server-side
-   rate/abuse limits and robust per-tenant operator provisioning; retain short
+   global/unauthenticated rate/abuse limits and robust per-tenant operator provisioning (current atomic member request budgets are not global quotas); retain short
    expiry, revocation, secrets-only env, bounded input, CSP and no-store on
    private responses. Health should distinguish readiness/DB status from public
    historical evidence. Verify no credentials or private documents leak to

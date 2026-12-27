@@ -7,7 +7,7 @@
 ![Database](https://img.shields.io/badge/PostgreSQL-Tested%2016.2-4169E1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical or optional local semantic/hybrid retrieval. It is **local only**: no public service, external provider calls, generated answers or commercial superiority claim. Historical verified results never imply current service verification.
+> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical or optional local semantic/hybrid retrieval, and offers a bounded scripted MCP evidence-note plan with explicit approval and measured member-scoped execution metrics. It is **local only**: no public service, external provider calls, generated answers or commercial superiority claim. Historical verified results never imply current service verification.
 
 ## Architecture at a glance
 
@@ -33,6 +33,15 @@ flowchart LR
   P --> H
   H --> X[Local cross encoder rerank]
   X --> F
+  F --> GRA[Guarded scripted planner]
+  GRA -->|Official MCP memory transport| MCP[Scoped search / approved note tool]
+  MCP --> P
+  F -->|Atomic admission| Q[Member request budget]
+  Q --> P
+  F -->|Bounded metadata only| T[Member traces / p95]
+  E --> T
+  X --> T
+  T --> P
   O[Local operator CLI] -->|Admin connection only| A
   G[Offline approved fixture runner] --> D
   style P fill:#305580,color:#fff
@@ -53,11 +62,13 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | API | FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1; structured historical matrix and scoped assessment endpoints |
 | Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding tables |
 | Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations; opt-in real ONNX MiniLM 384-d exact cosine, RRF and local cross-encoder reranking |
+| Guarded agent | Pinned MCP Python SDK 1.29.0, fixed scripted plan, validated structured tool receipts, member/tenant-scoped durable runs and digest-bound local note approval |
 | Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
-| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, production auth and deployment |
+| Observability and admission | Member-scoped append-only PostgreSQL trace events; measured latency and explicit usage coverage; atomic member rate limits; opt-in bounded structured-output library |
+| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, LLM-driven planning and vector memory, durable queues, OpenTelemetry, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -74,7 +85,7 @@ sequenceDiagram
     API-->>UI: Authorized profile
     Operator->>UI: Select version/replay and save
     UI->>API: POST /api/workspace/assessments
-    API->>API: Validate archive; compute historical matrix
+    API->>API: Validate archive and compute historical matrix
     API->>DB: Transaction-local tenant scope + RLS INSERT
     DB-->>API: Persisted assessment
     API-->>UI: 201 historical evidence snapshot
@@ -93,7 +104,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply the migrations in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql` then `psql -v ON_ERROR_STOP=1 -1 -f migrations/0002_document_retrieval.sql` and `psql -v ON_ERROR_STOP=1 -1 -f migrations/0003_semantic_retrieval.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent or observability/admission tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -110,7 +121,7 @@ python -m app.workspace_admin provision --tenant "Local sandbox" --name "Reviewe
 The CLI prints the credential once in your private terminal. Do not paste it into chat, URL, repository, screenshots or logs. The eight-hour credential can be revoked with the CLI `revoke --tenant-id UUID --member-id UUID`; this rejects subsequent requests. An already authorized in-flight transaction may finish. There is no public registration or refresh endpoint.
 6. In a **different** app shell, set `PROOF_FIT_DATABASE_URL` to the restricted login connection string via your local secret manager. Do not set the admin DSN in the app process. Start `python -B -m app.main`, bound to IPv4 loopback. Open `http://127.0.0.1:8765/workspace`. Existing archive viewer remains at `/`. Use the issued token to open the tenant workspace, save a snapshot and inspect it after re-login.
 
-This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. No SSO, rate limiting, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
+This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. Per-member corpus/agent admission and execution metrics are implemented locally; no SSO, global/unauthenticated rate limit, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
 
 ### API surface
 
@@ -130,6 +141,11 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | POST | /api/workspace/search | Bearer | Version-filtered cited chunks; mode lexical (default), semantic or hybrid |
 | GET | /api/workspace/retrieval-capabilities | Bearer | Enabled retrieval modes |
 | POST | /api/workspace/documents/{document_id}/embed | Bearer | Idempotently embed existing tenant source when enabled |
+| POST | /api/workspace/agent-runs | Bearer | Idempotent scripted MCP read plan; no note is saved |
+| GET | /api/workspace/agent-runs | Bearer | Last 30 member-owned durable runs |
+| GET | /api/workspace/agent-runs/{uuid} | Bearer | Member-scoped trace and proposed effect |
+| POST | /api/workspace/agent-runs/{uuid}/approve | Bearer | Explicit digest-bound local note commit |
+| GET | /api/workspace/metrics | Bearer | Member-only measured operation and local model batch counts, p95, error and usage coverage |
 
 POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401 on syntactically valid requests; invalid request bodies may return 422 before credential processing. Missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
 
@@ -179,6 +195,43 @@ Text is limited to 65,536 UTF-8 bytes, JSON request bodies stream-limited to 420
 ### Frozen lexical evaluation
 
 [fixtures/retrieval-gold.json](fixtures/retrieval-gold.json) freezes six public synthetic engineering fixture texts, eight explicit relevant-document query sets and a no-answer control. The actual PostgreSQL integration test indexes the corpus, retrieves the top three chunks, deduplicates returned document titles, and calculates mean Recall@3 and MRR@3 compared with these fixed labels. Measured local result: 8/8 queries, Recall@3 **1.000**, MRR@3 **1.000**, no-answer query zero hits. This small deliberately controlled lexical fixture is not a held-out real-world RAG benchmark or model-quality claim. The complete source ingestion/hashes, cross-tenant known-ID/search denial, invalid URL, body-limit and inert-markup tests are part of existing CI.
+
+## Guarded agent workbench: real protocol, scripted plan
+
+The authenticated Angular workspace contains a **Guarded MCP** panel. Use the same version tag and a query against the source corpus you previously indexed, then click **Plan evidence note**. The fixed plan calls the official local MCP server over SDK memory streams, lists the exact registered tool, reads the versioned tenant corpus, validates the structured citation result, and proposes a local note only if citations exist. The source content is never interpreted as instructions. The search uses the lexical retrieval path, not a model.
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant UI as Angular workspace
+    participant API as Authenticated API/workflow
+    participant M as MCP client and local server
+    participant DB as Forced-RLS PostgreSQL
+    Member->>UI: Enter query and source version
+    UI->>API: POST run UUID and query
+    API->>DB: Establish tenant/member scoped transaction
+    API->>M: initialize, list_tools, search_corpus
+    M->>DB: Parameterized bounded lexical retrieval
+    M-->>API: Validated citation identities
+    API->>DB: Persist plan result and trace
+    API-->>UI: Exact note-effect digest / abstain
+    Member->>UI: Review citations and explicitly approve
+    UI->>API: POST approve with exact effect hash
+    API->>DB: Lock run and verify digest, membership and expiry
+    API->>M: initialize, list_tools, save_evidence_note
+    M->>DB: One member-scoped note
+    M-->>API: Structured effect receipt
+    API->>DB: Commit receipt and note together
+    API-->>UI: Saved (safe readback after lost response)
+```
+
+A proposed note is **not saved** until the member explicitly approves its exact displayed SHA-256 effect digest. The approval expires after 15 minutes; the tool registry cannot choose another action, destination or scope. Both note and run update commit in one database transaction. A mismatched or unverified tool result rolls back the local note. Retrying the same run UUID/request or the same approved digest returns the durable committed result; conflicting requests fail. No blanket exactly-once promise is made for external tools. Run/trace and notes are isolated by both tenant and member with forced RLS, while the read tool can access only the current tenant's versioned source corpus.
+
+Durably recorded tool attempts include actual measured latency, outcome and SHA-256 identities for arguments, input schema and validated result. An unverified write rolls back both note and approval transition, so its failed attempt is not a committed tool receipt. Raw source text and the raw query are not persisted in these receipts. Source titles and citation URLs are retained as provided metadata; hashes are integrity IDs, not anonymization. Use only appropriate non-sensitive local data. A read can attempt twice for a structured/protocol error; a write is not automatically retried. The browser can refresh the recent runs after a lost response, or retry the same request identifier. This guarded workflow does not expose a remote MCP endpoint, call a language model, provide token/cost statistics, or implement general autonomous reasoning. The separate P3 corpus modes can perform opt-in local embedding and reranker inference. Durable notes are local run memory, not vector memory. The official SDK initializes and sends real MCP tool requests, without network calls or credentials beyond the existing scoped database connection.
+
+## P5: local execution observability and model controls
+
+See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. No generated answer, LLM-as-judge or public hosting is claimed.
 
 ### Test the project
 
