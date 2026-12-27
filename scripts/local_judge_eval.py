@@ -220,11 +220,13 @@ def verify_report(result):
     if (result["metrics"] != models or result["literal_baseline_metrics"] != measure(rows, "baseline")
         or result["gate_pass"] is not gate_pass(models)):
         raise ValueError("Recomputed metrics or decision mismatch")
+    input_tokens = [t.input_tokens for t in all_traces if t.input_tokens is not None]
+    output_tokens = [t.output_tokens for t in all_traces if t.output_tokens is not None]
     return {"metrics": models, "gate_pass": gate_pass(models),
             "schema_valid": sum(t.status == "ok" for t in all_traces),
-            "input_tokens": sum(t.input_tokens for t in all_traces if t.input_tokens is not None),
+            "input_tokens": sum(input_tokens) if input_tokens else None,
             "input_tokens_measured_attempts": sum(t.input_tokens is not None for t in all_traces),
-            "output_tokens": sum(t.output_tokens for t in all_traces if t.output_tokens is not None),
+            "output_tokens": sum(output_tokens) if output_tokens else None,
             "output_tokens_measured_attempts": sum(t.output_tokens is not None for t in all_traces),
             "attempts": len(all_traces)}
 
