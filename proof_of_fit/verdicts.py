@@ -42,7 +42,7 @@ def decide(req,obs,fixture,sources,ctx):
             labels=[x["id"] for x in persisted["labels"]]
             return result(sorted(labels)==sorted(fixture["labels"]),"Persisted issue has exactly the two existing label IDs.","Persisted labels mismatch.")
         if key=="R05":
-            if any(s(n)!=200 for n in expected):return unknown("Patch/read-back control failed.")
+            if s("close")!=201 or s("reopen")!=201 or s("closed_readback")!=200 or s("open_readback")!=200:return unknown("Patch/read-back control failed.")
             if any(r(n).get("number")!=fixture["seed_ids"][0] for n in expected):return unknown("Read-back identity mismatch.")
             return result(r("closed_readback").get("state")=="closed" and r("open_readback").get("state")=="open","Separate reads confirm both transitions.","One transition was not persisted.")
         if key=="R06":

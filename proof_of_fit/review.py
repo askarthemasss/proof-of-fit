@@ -56,7 +56,7 @@ def worksheet_baseline(report):
                 controls=st("create")==201 and st("readback")==200 and row("create")["number"]==row("readback")["number"] and row("readback")["title"]=="pof-labeled"
                 passed={x["id"] for x in row("readback")["labels"]}==set(f["labels"]) and len(row("readback")["labels"])==2
             elif rid=="R05":
-                controls=all(st(k)==200 and row(k)["number"]==f["seed_ids"][0] for k in o)
+                controls=(st("close")==st("reopen")==201 and st("closed_readback")==st("open_readback")==200 and all(row(k)["number"]==f["seed_ids"][0] for k in o))
                 passed=(row("closed_readback")["state"],row("open_readback")["state"])==("closed","open")
             elif rid=="R06":
                 controls=st("positive_control")==200 and row("positive_control")["number"]==f["seed_ids"][0] and st("missing") in (404,200)

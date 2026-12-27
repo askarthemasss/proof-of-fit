@@ -37,6 +37,11 @@ class Guards(unittest.TestCase):
         req={"id":"R11","steps":[]}
         self.assertEqual(decide(req,[],{},{"api-usage":{"scope":"version-family","ssh_http_signature_mentioned":True}},self.ctx)[0],"DOC_ONLY")
         self.assertEqual(decide(req,[],{},{"api-usage":{"scope":"latest","ssh_http_signature_mentioned":True}},self.ctx)[0],"UNKNOWN")
+    def test_gitea_patch_created_status_and_readback(self):
+        req={"id":"R05","steps":["close","closed_readback","reopen","open_readback"]}
+        events=[seal({"candidate":self.ctx["candidate"],"run_id":"run-a","scope":"R05","step":step,"status":status,"response":{"number":1,"state":state}}) for step,status,state in [("close",201,"closed"),("closed_readback",200,"closed"),("reopen",201,"open"),("open_readback",200,"open")]]
+        self.assertEqual(decide(req,events,{"seed_ids":[1]},{},self.ctx)[0],"VERIFIED")
+        self.assertEqual(decide(req,events[:-1],{"seed_ids":[1]},{},self.ctx)[0],"UNKNOWN")
     def test_no_verdict_without_receipt(self):
         with self.assertRaises(ValueError):make_receipt(self.ctx,self.req,"VERIFIED","anything",[],[])
     def test_no_cross_candidate_receipt(self):

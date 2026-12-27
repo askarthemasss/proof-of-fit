@@ -1,0 +1,2082 @@
+{
+  "context": {
+    "candidate": "gitea-1.24.6",
+    "run_id": "320271f1639148c18d8d7339438287aa",
+    "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+    "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+    "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28"
+  },
+  "fixture": {
+    "seed_ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "labels": [
+      1,
+      2
+    ]
+  },
+  "sources": {
+    "api-usage": {
+      "id": "api-usage",
+      "url": "https://docs.gitea.com/1.24/development/api-usage/",
+      "scope": "version-family",
+      "section": "token scopes / pagination",
+      "source_sha256": "d882ec04dfa7fd4f4f8bb6d20f51f7192d719e782dddd7500b15f9de211727a6",
+      "section_links": [
+        "https://docs.gitea.com/1.24/development/api-usage/#authentication",
+        "https://docs.gitea.com/1.24/development/api-usage/#generating-and-listing-api-tokens",
+        "https://docs.gitea.com/1.24/development/api-usage/#oauth2-provider",
+        "https://docs.gitea.com/1.24/development/api-usage/#pagination"
+      ],
+      "ssh_http_signature_mentioned": false
+    },
+    "webhooks": {
+      "id": "webhooks",
+      "url": "https://docs.gitea.com/1.24/usage/webhooks/",
+      "scope": "version-family",
+      "section": "webhook payload and signature",
+      "source_sha256": "f962c14a9519fcda45427aff034f7a923a43f3bb8edd8d52f0176b63123fac78",
+      "section_links": [
+        "https://docs.gitea.com/1.24/usage/webhooks/#event-information",
+        "https://docs.gitea.com/1.24/usage/webhooks/#example"
+      ],
+      "ssh_http_signature_mentioned": null
+    },
+    "tag-auth": {
+      "id": "tag-auth",
+      "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go",
+      "scope": "exact-tag",
+      "section": "request scope and repository access",
+      "source_sha256": "e31a2c0a3d1b47cc9dbeeb739b7746d057d338f5950da78df455820cdbb078f3",
+      "section_links": [
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L319",
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L366",
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L137"
+      ],
+      "ssh_http_signature_mentioned": null
+    },
+    "tag-issue": {
+      "id": "tag-issue",
+      "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go",
+      "scope": "exact-tag",
+      "section": "issue handlers",
+      "source_sha256": "cb619cd42416218b9b494dff8edf70247a9fe4c7243c7aa4c7ca8d8494dc9da3",
+      "section_links": [
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L330",
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L587",
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L633",
+        "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756"
+      ],
+      "ssh_http_signature_mentioned": null
+    }
+  },
+  "setup_observations": [
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "version",
+      "method": "GET",
+      "path": "/api/v1/version",
+      "request": null,
+      "credential_kind": "none",
+      "status": 403,
+      "response": {
+        "message": "Only signed in user is allowed to call APIs."
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "f893f3c31695543d2fc7fcdc56b9753183c9bb96df7eff1e4dfde7ba3f31a723",
+      "started_at": "2026-12-27T13:44:19.249353+00:00",
+      "elapsed_ms": 3.478,
+      "receipt_sha256": "fdc010403469643d3c06a61f7ca70c041099109a4c5b035d55fc3aff9a71d84a"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "authenticated_version",
+      "method": "GET",
+      "path": "/api/v1/version",
+      "request": null,
+      "credential_kind": "basic",
+      "status": 200,
+      "response": {
+        "version": "1.24.6"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "0a0b5536b6fd1d636e138228444c0c179fbbfb22b1a1d9ead107b1dda17d4607",
+      "started_at": "2026-12-27T13:44:20.377889+00:00",
+      "elapsed_ms": 54.022,
+      "receipt_sha256": "29869e5c749d4c168478e03f8ab60208f21eb0cc7e5c4c59fb9b4ac88c90c79e"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "owner_ro_token",
+      "method": "POST",
+      "path": "/api/v1/users/pofowner/tokens",
+      "request": {
+        "name": "owner_ro_token",
+        "scopes": [
+          "read:issue",
+          "read:repository"
+        ]
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "redacted": true
+      },
+      "approved_headers": {},
+      "raw_response_sha256": null,
+      "started_at": "2026-12-27T13:44:20.432276+00:00",
+      "elapsed_ms": 91.291,
+      "receipt_sha256": "f0b93c205e6d9925d349f67f4d5a9b203bf57407ea4a3e1ec6315cac0e074ae0"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "owner_rw_token",
+      "method": "POST",
+      "path": "/api/v1/users/pofowner/tokens",
+      "request": {
+        "name": "owner_rw_token",
+        "scopes": [
+          "write:issue",
+          "write:repository",
+          "read:user"
+        ]
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "redacted": true
+      },
+      "approved_headers": {},
+      "raw_response_sha256": null,
+      "started_at": "2026-12-27T13:44:20.523742+00:00",
+      "elapsed_ms": 217.988,
+      "receipt_sha256": "382d5a20b357ff37a62ab675563b148b503340f45a12d1a7d74def185c6dd5d4"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "owner_profile_token",
+      "method": "POST",
+      "path": "/api/v1/users/pofowner/tokens",
+      "request": {
+        "name": "owner_profile_token",
+        "scopes": [
+          "read:user"
+        ]
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "redacted": true
+      },
+      "approved_headers": {},
+      "raw_response_sha256": null,
+      "started_at": "2026-12-27T13:44:20.742338+00:00",
+      "elapsed_ms": 100.689,
+      "receipt_sha256": "ecdeafd5d95c8bd6201712e7cef9d4e3dad2ffc4a03df37dc8c162d4d31d41f2"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "restricted_token",
+      "method": "POST",
+      "path": "/api/v1/users/pofrestricted/tokens",
+      "request": {
+        "name": "restricted_token",
+        "scopes": [
+          "read:issue",
+          "read:repository"
+        ]
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "redacted": true
+      },
+      "approved_headers": {},
+      "raw_response_sha256": null,
+      "started_at": "2026-12-27T13:44:20.843310+00:00",
+      "elapsed_ms": 281.713,
+      "receipt_sha256": "3baa98aaee0f565e9fff8d243cb1f72a49c09b7bd32402c3e59c0a88dbeadff8"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "repo",
+      "method": "POST",
+      "path": "/api/v1/user/repos",
+      "request": {
+        "name": "evaluation",
+        "private": true,
+        "auto_init": true
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "id": 1,
+        "name": "evaluation",
+        "description": "",
+        "private": true,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "dc2ea6a501d9f9ea3161697f4dba50e254db09a8398d8d600bc4e1496d5456ab",
+      "started_at": "2026-12-27T13:44:21.128738+00:00",
+      "elapsed_ms": 1936.569,
+      "receipt_sha256": "28cd9bc4a7aa4b94faa34fc130ef9ad9b5f0d7bb84a2a92fb50ee2b404b2f5ea"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "restricted_repo",
+      "method": "POST",
+      "path": "/api/v1/user/repos",
+      "request": {
+        "name": "restricted",
+        "private": true,
+        "auto_init": true
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "id": 2,
+        "name": "restricted",
+        "description": "",
+        "private": true,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/restricted"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "996d8204831432f947d768998ab998a08418474f122502767210236ef4a51292",
+      "started_at": "2026-12-27T13:44:23.065463+00:00",
+      "elapsed_ms": 2051.398,
+      "receipt_sha256": "94437c50f15285daf081b9eb05addde112408f684be5ea746fb3a8efa4355e27"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "public_repo",
+      "method": "POST",
+      "path": "/api/v1/user/repos",
+      "request": {
+        "name": "public-control",
+        "private": false,
+        "auto_init": true
+      },
+      "credential_kind": "basic",
+      "status": 201,
+      "response": {
+        "id": 3,
+        "name": "public-control",
+        "description": "",
+        "private": false,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/public-control"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "405a29c90027ea556ab655e1af03b24c8cb02b5a401a5919d4c397cf6430ecdf",
+      "started_at": "2026-12-27T13:44:25.117263+00:00",
+      "elapsed_ms": 2657.434,
+      "receipt_sha256": "48991ff904c79429c449e5c885e0f572bc1e494e850013e974ab95dc7e54dee6"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "public_seed",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/public-control/issues",
+      "request": {
+        "title": "pof-public-control"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 1,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/public-control/issues/1",
+        "number": 1,
+        "title": "pof-public-control",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "8e04fa12fa7cff97e47c8d0192d5cc8d65def5e5f104849cc5634ffe9a45b794",
+      "started_at": "2026-12-27T13:44:27.777824+00:00",
+      "elapsed_ms": 359.124,
+      "receipt_sha256": "facaebe32396847fccf8bb24c525f675841893edd491e04cb49842e0ca107799"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "label_a",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/labels",
+      "request": {
+        "name": "pof-alpha",
+        "color": "#005599"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 1,
+        "name": "pof-alpha",
+        "description": "",
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "003da98278d9bda73f8af3fe2e1a9a50286e57db42e7ed42d2b849d423b3b33e",
+      "started_at": "2026-12-27T13:44:28.137155+00:00",
+      "elapsed_ms": 115.039,
+      "receipt_sha256": "ee013eb3185bbdf212069f96e2fdfdc0b5cb60659ec2b4d7c940850ac20e4747"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "label_b",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/labels",
+      "request": {
+        "name": "pof-beta",
+        "color": "#990055"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 2,
+        "name": "pof-beta",
+        "description": "",
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "150f3081c49e608551d5d3c2e4d971ad54cf445b9635d9d3ff4592eb0147a4f0",
+      "started_at": "2026-12-27T13:44:28.252408+00:00",
+      "elapsed_ms": 96.699,
+      "receipt_sha256": "100975c70bc45c566f02e3d669af4ff59493ecde721b8094a3fbb0a8f2bf43d3"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "seed_1",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/issues",
+      "request": {
+        "title": "pof-seed-1"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 2,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+        "number": 1,
+        "title": "pof-seed-1",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "c200c8d842e7baab5a20071104bea26eed303db8ef4c8cd6a51183e31d3a2277",
+      "started_at": "2026-12-27T13:44:28.350064+00:00",
+      "elapsed_ms": 83.003,
+      "receipt_sha256": "5d5409bf8b54576b65f76738281abfbdfcdd3bdba030f358922054a4e6dc7173"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "seed_2",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/issues",
+      "request": {
+        "title": "pof-seed-2"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 3,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+        "number": 2,
+        "title": "pof-seed-2",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "1ca74ed4984c5008b0a56ef9346d020bd63bc53ce3cf5c524a678e600de67fde",
+      "started_at": "2026-12-27T13:44:28.433275+00:00",
+      "elapsed_ms": 67.24,
+      "receipt_sha256": "982fbc3b6a738e34bb4de6075dceeb2aad18769a45ec24fa81f08a065cf51231"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "seed_3",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/issues",
+      "request": {
+        "title": "pof-seed-3"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 4,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+        "number": 3,
+        "title": "pof-seed-3",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "2e5fb54adb749014ec24d1bf8ba675a8a20bf0d36d43d431c47ae9e58e89ca6e",
+      "started_at": "2026-12-27T13:44:28.500688+00:00",
+      "elapsed_ms": 132.991,
+      "receipt_sha256": "c243ae5b7b4e613bbe146da22e57ac671b27abc694e51c67d40a7d08a47a1edf"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "seed_4",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/issues",
+      "request": {
+        "title": "pof-seed-4"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 5,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+        "number": 4,
+        "title": "pof-seed-4",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "604136149124903108bde00d364fd4a15d01137acabaa2f39bfd0d0ab62ed831",
+      "started_at": "2026-12-27T13:44:28.633878+00:00",
+      "elapsed_ms": 78.582,
+      "receipt_sha256": "87a62345c531faee20248259b1225addbeab8171f63993780be1b749a4d62b5a"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "seed_5",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/evaluation/issues",
+      "request": {
+        "title": "pof-seed-5"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 6,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+        "number": 5,
+        "title": "pof-seed-5",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "2868f2296b23429208903c2c5831b277ef38523723de2c268211d3c982924ea7",
+      "started_at": "2026-12-27T13:44:28.713654+00:00",
+      "elapsed_ms": 72.013,
+      "receipt_sha256": "674e9be8c69f9b439b521b0f8176627e0f4a2cc7bc5e53b142f6fbc95dda7a9e"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "scope": "SETUP",
+      "step": "private_marker",
+      "method": "POST",
+      "path": "/api/v1/repos/pofowner/restricted/issues",
+      "request": {
+        "title": "pof-private-marker-not-for-restricted-user"
+      },
+      "credential_kind": "scoped-token",
+      "status": 201,
+      "response": {
+        "id": 7,
+        "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/restricted/issues/1",
+        "number": 1,
+        "title": "pof-private-marker-not-for-restricted-user",
+        "labels": [],
+        "state": "open"
+      },
+      "approved_headers": {},
+      "raw_response_sha256": "233b4d696e20c1bdef6e557e5a0490cdc823ddef431ddf32de34f63cb654399a",
+      "started_at": "2026-12-27T13:44:28.786321+00:00",
+      "elapsed_ms": 99.559,
+      "receipt_sha256": "d2a74a6416f532847bcaf3f05d6a3e94144bdb6033285e969784f23aafcd392e"
+    }
+  ],
+  "receipts": [
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R01",
+      "requirement": "Scoped read:user can GET own profile",
+      "requirement_sha256": "9d6ef2975176c89917bffb4b70ee54a4d8d4f9093ff40ff6b08dd0220574b2f0",
+      "status": "VERIFIED",
+      "reason": "Expected own login returned.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R01",
+          "step": "profile",
+          "method": "GET",
+          "path": "/api/v1/user",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": {
+            "id": 1,
+            "login": "pofowner",
+            "description": ""
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "ad7aade6a83fd2aead7a2ff6abe1531418de178577686ef80fa52ca7f926567f",
+          "started_at": "2026-12-27T13:44:28.887566+00:00",
+          "elapsed_ms": 82.101,
+          "receipt_sha256": "992d767adc7caea605421aa9d0fb94f4a3aaff47340727812e7a8832de5cdaef"
+        }
+      ],
+      "citations": [
+        {
+          "id": "api-usage",
+          "url": "https://docs.gitea.com/1.24/development/api-usage/",
+          "scope": "version-family",
+          "section": "token scopes / pagination",
+          "source_sha256": "d882ec04dfa7fd4f4f8bb6d20f51f7192d719e782dddd7500b15f9de211727a6",
+          "section_links": [
+            "https://docs.gitea.com/1.24/development/api-usage/#authentication",
+            "https://docs.gitea.com/1.24/development/api-usage/#generating-and-listing-api-tokens",
+            "https://docs.gitea.com/1.24/development/api-usage/#oauth2-provider",
+            "https://docs.gitea.com/1.24/development/api-usage/#pagination"
+          ],
+          "ssh_http_signature_mentioned": false
+        },
+        {
+          "id": "tag-auth",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go",
+          "scope": "exact-tag",
+          "section": "request scope and repository access",
+          "source_sha256": "e31a2c0a3d1b47cc9dbeeb739b7746d057d338f5950da78df455820cdbb078f3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L319",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L366",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L137"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:28.994947+00:00",
+      "receipt_sha256": "80b1133839dc69dde6423327a2dd319512a0f79c0b37385a86b65a1ee50edc66"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R02",
+      "requirement": "Read:issue credential cannot create and does not alter issues",
+      "requirement_sha256": "03b235a3e253f441b41a6ac6ee4e31f11d5ad1f1d7a93ce9507a81bee3cd31d8",
+      "status": "VERIFIED",
+      "reason": "Read-only create denied and exact issue set unchanged.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R02",
+          "step": "before",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?limit=50&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "24ad0e0e345fa00e8a79dddd2f932fed6dee039de4aaa3eea5856a663fa69d36",
+          "started_at": "2026-12-27T13:44:28.995250+00:00",
+          "elapsed_ms": 265.876,
+          "receipt_sha256": "32285870adbf85c8766acbf5f1de2e0d7b3943afa1bd6506703fc86a2972279c"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R02",
+          "step": "forbidden_create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {
+            "title": "pof-forbidden"
+          },
+          "credential_kind": "scoped-token",
+          "status": 403,
+          "response": {
+            "message": "token does not have at least one of required scope(s), required=[write:issue], token scope=read:issue,read:repository",
+            "url": "http://127.0.0.1:37095/api/swagger"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "3f23606742cf5886c698c8d5dd051e12291dd7e71b2b6a6ada5d2b34526d0a06",
+          "started_at": "2026-12-27T13:44:29.265934+00:00",
+          "elapsed_ms": 165.332,
+          "receipt_sha256": "ebf020faed978b15d9029274502dbc34f8d9a0fa3860fa21d9622994a8940267"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R02",
+          "step": "after",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?limit=50&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "24ad0e0e345fa00e8a79dddd2f932fed6dee039de4aaa3eea5856a663fa69d36",
+          "started_at": "2026-12-27T13:44:29.431428+00:00",
+          "elapsed_ms": 131.661,
+          "receipt_sha256": "5e1844a4ef272697c7b27408ce314c7e3e008e7f5b05c388b19aaadceb0d6209"
+        }
+      ],
+      "citations": [
+        {
+          "id": "api-usage",
+          "url": "https://docs.gitea.com/1.24/development/api-usage/",
+          "scope": "version-family",
+          "section": "token scopes / pagination",
+          "source_sha256": "d882ec04dfa7fd4f4f8bb6d20f51f7192d719e782dddd7500b15f9de211727a6",
+          "section_links": [
+            "https://docs.gitea.com/1.24/development/api-usage/#authentication",
+            "https://docs.gitea.com/1.24/development/api-usage/#generating-and-listing-api-tokens",
+            "https://docs.gitea.com/1.24/development/api-usage/#oauth2-provider",
+            "https://docs.gitea.com/1.24/development/api-usage/#pagination"
+          ],
+          "ssh_http_signature_mentioned": false
+        },
+        {
+          "id": "tag-auth",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go",
+          "scope": "exact-tag",
+          "section": "request scope and repository access",
+          "source_sha256": "e31a2c0a3d1b47cc9dbeeb739b7746d057d338f5950da78df455820cdbb078f3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L319",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L366",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L137"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:29.565285+00:00",
+      "receipt_sha256": "60f7d02c517dd404683830b67aef437cb4aff81fd36d7f8b415a80701fab52a4"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R03",
+      "requirement": "Enumerate five known issues with page limit 2 without omissions or duplicate records",
+      "requirement_sha256": "e8ab5f2a2b28b054527a7a9d80ae561c65b4c8799fea7eec97a63dea0521a0a4",
+      "status": "VERIFIED",
+      "reason": "All five known IDs appeared once, terminal page empty.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R03",
+          "step": "page_1",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?page=1&limit=2&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "393737967f148a4d2af3d5cf8223b7ca726e5ff83fe0f79debbc60f121fc9fc1",
+          "started_at": "2026-12-27T13:44:29.565536+00:00",
+          "elapsed_ms": 69.486,
+          "receipt_sha256": "6a5c6c34ef8ac47b921bc93e13163c29de66cc069c090472db0fa93261ebe2e0"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R03",
+          "step": "page_2",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?page=2&limit=2&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "cb5c4c6c9bfc68c039b258141638564e71fbcff92400a046a6451ead0b0d2e6c",
+          "started_at": "2026-12-27T13:44:29.635663+00:00",
+          "elapsed_ms": 116.517,
+          "receipt_sha256": "b31bf82a7a63d21b8ff34ad5d26163debd677968497856cf5dafed5e747f9d45"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R03",
+          "step": "page_3",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?page=3&limit=2&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "c8e84765deb1e9940116aecbe40bc702ce2e16a44cc632a258b4308a90658d6d",
+          "started_at": "2026-12-27T13:44:29.754333+00:00",
+          "elapsed_ms": 151.896,
+          "receipt_sha256": "9bd50e862091662c93631632f2bc77c7fcfb22e1e7c1a61f7689856b7377f4e2"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R03",
+          "step": "page_4",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?page=4&limit=2&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [],
+          "approved_headers": {},
+          "raw_response_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "started_at": "2026-12-27T13:44:29.906563+00:00",
+          "elapsed_ms": 92.156,
+          "receipt_sha256": "b98f9474323a1e6748476a0d16bfa08330fbab0ed15212958bf404b2d176739d"
+        }
+      ],
+      "citations": [
+        {
+          "id": "api-usage",
+          "url": "https://docs.gitea.com/1.24/development/api-usage/",
+          "scope": "version-family",
+          "section": "token scopes / pagination",
+          "source_sha256": "d882ec04dfa7fd4f4f8bb6d20f51f7192d719e782dddd7500b15f9de211727a6",
+          "section_links": [
+            "https://docs.gitea.com/1.24/development/api-usage/#authentication",
+            "https://docs.gitea.com/1.24/development/api-usage/#generating-and-listing-api-tokens",
+            "https://docs.gitea.com/1.24/development/api-usage/#oauth2-provider",
+            "https://docs.gitea.com/1.24/development/api-usage/#pagination"
+          ],
+          "ssh_http_signature_mentioned": false
+        }
+      ],
+      "created_at": "2026-12-27T13:44:30.002067+00:00",
+      "receipt_sha256": "5ef92cf23214d4124f568c04afa26e5c3847d27c32ff7a30549b0a88dc182282"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R04",
+      "requirement": "Create with exactly two existing labels and verify persisted result",
+      "requirement_sha256": "a079a450fbe0802323d7a8cd22e449b64067d712df830474abd30b0f0b0aee61",
+      "status": "VERIFIED",
+      "reason": "Persisted issue has exactly the two existing label IDs.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R04",
+          "step": "create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {
+            "title": "pof-labeled",
+            "labels": [
+              1,
+              2
+            ]
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 8,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/6",
+            "number": 6,
+            "title": "pof-labeled",
+            "labels": [
+              {
+                "id": 1,
+                "name": "pof-alpha",
+                "description": "",
+                "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+              },
+              {
+                "id": 2,
+                "name": "pof-beta",
+                "description": "",
+                "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+              }
+            ],
+            "state": "open"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "4079f43c004aaaacc32b9bed95fb427009f27239526831855d987010d4c0127d",
+          "started_at": "2026-12-27T13:44:30.002257+00:00",
+          "elapsed_ms": 236.556,
+          "receipt_sha256": "b182d3cc8a928c6b2a21ed1ed3f1acf59c2be6fbd9ac871c124b1c4121f3aeda"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R04",
+          "step": "readback",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/6",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": {
+            "id": 8,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/6",
+            "number": 6,
+            "title": "pof-labeled",
+            "labels": [
+              {
+                "id": 1,
+                "name": "pof-alpha",
+                "description": "",
+                "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+              },
+              {
+                "id": 2,
+                "name": "pof-beta",
+                "description": "",
+                "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+              }
+            ],
+            "state": "open"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "4079f43c004aaaacc32b9bed95fb427009f27239526831855d987010d4c0127d",
+          "started_at": "2026-12-27T13:44:30.239030+00:00",
+          "elapsed_ms": 61.831,
+          "receipt_sha256": "d5633181844c9be4f125a90cd2ed8dc34f60ae159643590f50b77c50e51b700e"
+        }
+      ],
+      "citations": [
+        {
+          "id": "tag-issue",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go",
+          "scope": "exact-tag",
+          "section": "issue handlers",
+          "source_sha256": "cb619cd42416218b9b494dff8edf70247a9fe4c7243c7aa4c7ca8d8494dc9da3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L330",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L587",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L633",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:30.301551+00:00",
+      "receipt_sha256": "19bfe57bf51ade735ad39680d528a5f61174f52b6ddd573bac628d18ce72dba5"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R05",
+      "requirement": "Close and reopen fixture issue with independent reads",
+      "requirement_sha256": "82de18c35b10871c89f2e6e4b98b4331d549555a3f9bc7bfbd0c63132b6fb1b4",
+      "status": "UNKNOWN",
+      "reason": "Patch/read-back control failed.",
+      "evidence_complete": false,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R05",
+          "step": "close",
+          "method": "PATCH",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/1",
+          "request": {
+            "state": "closed"
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 2,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+            "number": 1,
+            "title": "pof-seed-1",
+            "labels": [],
+            "state": "closed"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "8cc3ec423079384e68264ccec63f4c45bd3f5a157b63bf089c7cca21e32918ef",
+          "started_at": "2026-12-27T13:44:30.301925+00:00",
+          "elapsed_ms": 105.367,
+          "receipt_sha256": "a72ae83c8af9972b2381ba8c2107796beee22a4851f520cb69c813c328aeb56a"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R05",
+          "step": "closed_readback",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/1",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": {
+            "id": 2,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+            "number": 1,
+            "title": "pof-seed-1",
+            "labels": [],
+            "state": "closed"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "8cc3ec423079384e68264ccec63f4c45bd3f5a157b63bf089c7cca21e32918ef",
+          "started_at": "2026-12-27T13:44:30.409831+00:00",
+          "elapsed_ms": 133.793,
+          "receipt_sha256": "cbcb028b0270048f99cd4b4bd78785792a689f73ceded440e3a83016d832adab"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R05",
+          "step": "reopen",
+          "method": "PATCH",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/1",
+          "request": {
+            "state": "open"
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 2,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+            "number": 1,
+            "title": "pof-seed-1",
+            "labels": [],
+            "state": "open"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "e912ceeacab854cdc3e58fc94705a50714f58c5e4fdbcf9249297dff4873e5f7",
+          "started_at": "2026-12-27T13:44:30.545721+00:00",
+          "elapsed_ms": 1723.396,
+          "receipt_sha256": "25eae270c5a9ce2e2ec0e16304cbb2c9ee6b9368616d8cf172ce85d6cd7fe5a5"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R05",
+          "step": "open_readback",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/1",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": {
+            "id": 2,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+            "number": 1,
+            "title": "pof-seed-1",
+            "labels": [],
+            "state": "open"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "e912ceeacab854cdc3e58fc94705a50714f58c5e4fdbcf9249297dff4873e5f7",
+          "started_at": "2026-12-27T13:44:32.269295+00:00",
+          "elapsed_ms": 807.019,
+          "receipt_sha256": "764e98d466ea01b13aacae73e400cfa4f2f89c24d609946a1b34557172693f51"
+        }
+      ],
+      "citations": [
+        {
+          "id": "tag-issue",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go",
+          "scope": "exact-tag",
+          "section": "issue handlers",
+          "source_sha256": "cb619cd42416218b9b494dff8edf70247a9fe4c7243c7aa4c7ca8d8494dc9da3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L330",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L587",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L633",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:33.076658+00:00",
+      "receipt_sha256": "e011ece279a76b939a8f04488da153ad3a909d4aff531675008acab6ee3a72ac"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R06",
+      "requirement": "Nonexistent visible-repository issue returns 404",
+      "requirement_sha256": "6e0cb29fd2830a93df648d77c7d8742de81cc9280cb7f4152f9b88756d4da2c3",
+      "status": "VERIFIED",
+      "reason": "Known issue readable; nonexistent index gives 404.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R06",
+          "step": "positive_control",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/1",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": {
+            "id": 2,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+            "number": 1,
+            "title": "pof-seed-1",
+            "labels": [],
+            "state": "open"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "e912ceeacab854cdc3e58fc94705a50714f58c5e4fdbcf9249297dff4873e5f7",
+          "started_at": "2026-12-27T13:44:33.076849+00:00",
+          "elapsed_ms": 140.232,
+          "receipt_sha256": "1448a72bf42e65f7821e1521f9206543e28829a39163247f8f9ea2de97f531b3"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R06",
+          "step": "missing",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues/9999999",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 404,
+          "response": {
+            "errors": null,
+            "message": "The target couldn't be found.",
+            "url": "http://127.0.0.1:37095/api/swagger"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "3eb1b21bd05e6ba89e8e950c94d6901346286e376a6801372725e3984d84ec32",
+          "started_at": "2026-12-27T13:44:33.218282+00:00",
+          "elapsed_ms": 118.293,
+          "receipt_sha256": "3ae30452480d4df12041e48c10390ca9c86087c8cd8ba17e15032a723512cc6a"
+        }
+      ],
+      "citations": [
+        {
+          "id": "tag-issue",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go",
+          "scope": "exact-tag",
+          "section": "issue handlers",
+          "source_sha256": "cb619cd42416218b9b494dff8edf70247a9fe4c7243c7aa4c7ca8d8494dc9da3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L330",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L587",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L633",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:33.336882+00:00",
+      "receipt_sha256": "9a228dca6c9d4e44e7b1d49f601bba954abf9cb2c934a01b32f143dabe090aff"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R07",
+      "requirement": "Unrelated non-admin user cannot access private repository issues",
+      "requirement_sha256": "abd2b8e0a7a0363124d9dcf9d489e405aa77553ba01ccfc3d5d9cea82ee3d668",
+      "status": "VERIFIED",
+      "reason": "Working restricted token denied; no marker disclosed.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R07",
+          "step": "positive_control",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/restricted/issues",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 7,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/restricted/issues/1",
+              "number": 1,
+              "title": "pof-private-marker-not-for-restricted-user",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "c5b62f84ab6270faab0e50e9fcfea0e53fcafb73a924e30b05e64fda867248bf",
+          "started_at": "2026-12-27T13:44:33.340396+00:00",
+          "elapsed_ms": 798.365,
+          "receipt_sha256": "a6a468a4e7e607e9050f46cb8103dda928faefe344d5244688ea5f80f15eb200"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R07",
+          "step": "restricted_positive",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/public-control/issues",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 1,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/public-control/issues/1",
+              "number": 1,
+              "title": "pof-public-control",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "15db3d338562fbc97ef6a6105287ae94d6c3c4e21a9df8b7a3b9671d8bb5f8bb",
+          "started_at": "2026-12-27T13:44:34.157110+00:00",
+          "elapsed_ms": 94.282,
+          "receipt_sha256": "ff4b2479760a61f211918625da2bf59c00530948331744bd61c47704574dc6c6"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R07",
+          "step": "denied_private",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/restricted/issues",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 404,
+          "response": {
+            "errors": null,
+            "message": "The target couldn't be found.",
+            "url": "http://127.0.0.1:37095/api/swagger"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "3eb1b21bd05e6ba89e8e950c94d6901346286e376a6801372725e3984d84ec32",
+          "started_at": "2026-12-27T13:44:34.251791+00:00",
+          "elapsed_ms": 56.746,
+          "receipt_sha256": "288539c7d687f83efc760e1368ecf4d41e721fb2217ef98f601fa3f63aa0aed3"
+        }
+      ],
+      "citations": [
+        {
+          "id": "tag-auth",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go",
+          "scope": "exact-tag",
+          "section": "request scope and repository access",
+          "source_sha256": "e31a2c0a3d1b47cc9dbeeb739b7746d057d338f5950da78df455820cdbb078f3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L319",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L366",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/api.go#L137"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:34.308815+00:00",
+      "receipt_sha256": "c09647689cff6990c338104843e1fb56590ab6ebdc298afbe07bee1cfe419408"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R08",
+      "requirement": "Signed issue-open webhook with exact issue number and valid raw-body HMAC",
+      "requirement_sha256": "588d4be9f8231e5c6280e85dd47fb842ae9f01e0b7a94558579ef8527df24653",
+      "status": "VERIFIED",
+      "reason": "Real issue-open webhook matched repository/issue and raw-body HMAC.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R08",
+          "step": "hook_create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/hooks",
+          "request": {
+            "type": "gitea",
+            "config": {
+              "url": "http://127.0.0.1:38057/hook",
+              "content_type": "json",
+              "secret": "[REDACTED]"
+            },
+            "events": [
+              "issues"
+            ],
+            "active": true
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 1
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "b8036151807be88616b346a4b7f7433c46d655a76a18977522b8bc984da10d06",
+          "started_at": "2026-12-27T13:44:34.314760+00:00",
+          "elapsed_ms": 126.592,
+          "receipt_sha256": "b9f4621330d51b31fd8e1465182e78eb49609dff8ffb4104ad3c9384e0f1041f"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R08",
+          "step": "issue_create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {
+            "title": "pof-signed-webhook"
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 9,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/7",
+            "number": 7,
+            "title": "pof-signed-webhook",
+            "labels": [],
+            "state": "open"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "3aab03113e9fd3c35b8f4bc2e25487965cee6a0465f92a85e8f9dfc198795ab1",
+          "started_at": "2026-12-27T13:44:34.441500+00:00",
+          "elapsed_ms": 302.214,
+          "receipt_sha256": "35584566c7526f1497652f26b3a1f1f9abcc82d36672a8bd093eb329adaffe18"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R08",
+          "step": "webhook_received",
+          "method": "OBSERVE",
+          "path": "local-hook-receiver",
+          "request": null,
+          "status": 200,
+          "response": {
+            "hmac_valid": true,
+            "issue_number": 7,
+            "action": "opened",
+            "event": "issues",
+            "repository": "pofowner/evaluation",
+            "raw_body_sha256": "06123de4046bf878689b7d2cb46c364e9def4c17846dec46f99092a7f8850787",
+            "received_at": "2026-12-27T13:44:35.951514+00:00"
+          },
+          "started_at": "2026-12-27T13:44:35.956881+00:00",
+          "elapsed_ms": 0,
+          "receipt_sha256": "d8379d7f841395d2d8e67039872b43d610d45ef683a6ea35045328953ebaf223"
+        }
+      ],
+      "citations": [
+        {
+          "id": "webhooks",
+          "url": "https://docs.gitea.com/1.24/usage/webhooks/",
+          "scope": "version-family",
+          "section": "webhook payload and signature",
+          "source_sha256": "f962c14a9519fcda45427aff034f7a923a43f3bb8edd8d52f0176b63123fac78",
+          "section_links": [
+            "https://docs.gitea.com/1.24/usage/webhooks/#event-information",
+            "https://docs.gitea.com/1.24/usage/webhooks/#example"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:36.447637+00:00",
+      "receipt_sha256": "b8512f55253292aba96a14f507d49c9d5aca12578f54ff056d82275760cc0b51"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R09",
+      "requirement": "Two identical creates with same Idempotency-Key yield exactly one persisted issue",
+      "requirement_sha256": "13a8d4da71d84c7f70950f954e843cc445f655897b98323b7430ab55fcfd830b",
+      "status": "FAILED",
+      "reason": "Two same-key sends yielded 2 persisted records.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R09",
+          "step": "before",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?limit=50&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 9,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/7",
+              "number": 7,
+              "title": "pof-signed-webhook",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 8,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/6",
+              "number": 6,
+              "title": "pof-labeled",
+              "labels": [
+                {
+                  "id": 1,
+                  "name": "pof-alpha",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+                },
+                {
+                  "id": 2,
+                  "name": "pof-beta",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+                }
+              ],
+              "state": "open"
+            },
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "269710d7b1b2d5e5c2bede43405b68215c94a0cbeb991c1a978ff7c6302cab17",
+          "started_at": "2026-12-27T13:44:36.447971+00:00",
+          "elapsed_ms": 198.399,
+          "receipt_sha256": "3da24b4342a19a723fe89b7210d15755d504b08dfb550f723d30d41fbd6d06e2"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R09",
+          "step": "first_create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {
+            "title": "pof-idempotency-check"
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 10,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/8",
+            "number": 8,
+            "title": "pof-idempotency-check",
+            "labels": [],
+            "state": "open"
+          },
+          "approved_headers": {
+            "Idempotency-Key": "pof-320271f1639148c18d8d7339438287aa"
+          },
+          "raw_response_sha256": "fb8f3069b0561b092ae96fe428d30f9ed6534dd71b3c34a0c33029bf13e20329",
+          "started_at": "2026-12-27T13:44:36.646550+00:00",
+          "elapsed_ms": 417.522,
+          "receipt_sha256": "61faa90caf5be320cb511e639fed7f4718a14ce609c741cc41596f92bc00c840"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R09",
+          "step": "second_create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {
+            "title": "pof-idempotency-check"
+          },
+          "credential_kind": "scoped-token",
+          "status": 201,
+          "response": {
+            "id": 11,
+            "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/9",
+            "number": 9,
+            "title": "pof-idempotency-check",
+            "labels": [],
+            "state": "open"
+          },
+          "approved_headers": {
+            "Idempotency-Key": "pof-320271f1639148c18d8d7339438287aa"
+          },
+          "raw_response_sha256": "45c9cf581a84d047e3e2176f718e9200baa325151cc4f3c98c8ca414af13a23f",
+          "started_at": "2026-12-27T13:44:37.064816+00:00",
+          "elapsed_ms": 568.45,
+          "receipt_sha256": "cc50442251e2faba01bce3b5da7ac57ce584dc9cf70e52e9234f244cd9a1df13"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R09",
+          "step": "after",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?limit=50&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 11,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/9",
+              "number": 9,
+              "title": "pof-idempotency-check",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 10,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/8",
+              "number": 8,
+              "title": "pof-idempotency-check",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 9,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/7",
+              "number": 7,
+              "title": "pof-signed-webhook",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 8,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/6",
+              "number": 6,
+              "title": "pof-labeled",
+              "labels": [
+                {
+                  "id": 1,
+                  "name": "pof-alpha",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+                },
+                {
+                  "id": 2,
+                  "name": "pof-beta",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+                }
+              ],
+              "state": "open"
+            },
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "4f73fba629b9738db5ee494d6e59bc63ab3112502848f11648a89bb94c5d3e9f",
+          "started_at": "2026-12-27T13:44:37.633465+00:00",
+          "elapsed_ms": 172.676,
+          "receipt_sha256": "06e75aca9716fc4439c97a658b70654e50d789df938f8b8f395355ead742272c"
+        }
+      ],
+      "citations": [
+        {
+          "id": "tag-issue",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go",
+          "scope": "exact-tag",
+          "section": "issue handlers",
+          "source_sha256": "cb619cd42416218b9b494dff8edf70247a9fe4c7243c7aa4c7ca8d8494dc9da3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L330",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L587",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L633",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:37.808686+00:00",
+      "receipt_sha256": "7eab0ea363248cc1f472f2b2f791758ceec3a242a703c7d8b163d89c47f19d08"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R10",
+      "requirement": "Empty title rejected with no newly persisted issue",
+      "requirement_sha256": "629199420bdb41e5faa3d3a3786ae40d7c3e4249621267d3762ec48c04ddb26f",
+      "status": "VERIFIED",
+      "reason": "Empty and absent titles rejected without persisted writes.",
+      "evidence_complete": true,
+      "observations": [
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R10",
+          "step": "before",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?limit=50&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 11,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/9",
+              "number": 9,
+              "title": "pof-idempotency-check",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 10,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/8",
+              "number": 8,
+              "title": "pof-idempotency-check",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 9,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/7",
+              "number": 7,
+              "title": "pof-signed-webhook",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 8,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/6",
+              "number": 6,
+              "title": "pof-labeled",
+              "labels": [
+                {
+                  "id": 1,
+                  "name": "pof-alpha",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+                },
+                {
+                  "id": 2,
+                  "name": "pof-beta",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+                }
+              ],
+              "state": "open"
+            },
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "4f73fba629b9738db5ee494d6e59bc63ab3112502848f11648a89bb94c5d3e9f",
+          "started_at": "2026-12-27T13:44:37.809151+00:00",
+          "elapsed_ms": 290.345,
+          "receipt_sha256": "0ad35ef82803e68f2fadf45779645acee7fffe440d6b6adf2d16721eef97d8a0"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R10",
+          "step": "bad_create",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {
+            "title": ""
+          },
+          "credential_kind": "scoped-token",
+          "status": 422,
+          "response": {
+            "message": "[Title]: Required",
+            "url": "http://127.0.0.1:37095/api/swagger"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "787e8035e5e04ded990d71fa695e286e0f3d762b6bcc6eab90d5b42c943fcb33",
+          "started_at": "2026-12-27T13:44:38.099644+00:00",
+          "elapsed_ms": 40.017,
+          "receipt_sha256": "cd1ffc5a9665ca066eaea272cb7920821394ef391e68f6a4d6ba56f13ccecf58"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R10",
+          "step": "missing_title",
+          "method": "POST",
+          "path": "/api/v1/repos/pofowner/evaluation/issues",
+          "request": {},
+          "credential_kind": "scoped-token",
+          "status": 422,
+          "response": {
+            "message": "[Title]: Required",
+            "url": "http://127.0.0.1:37095/api/swagger"
+          },
+          "approved_headers": {},
+          "raw_response_sha256": "787e8035e5e04ded990d71fa695e286e0f3d762b6bcc6eab90d5b42c943fcb33",
+          "started_at": "2026-12-27T13:44:38.141430+00:00",
+          "elapsed_ms": 89.508,
+          "receipt_sha256": "bac7de0d6c6ef780d732e772f7f36c8a899d06d6e7da6ceb017a664d7a57cabc"
+        },
+        {
+          "candidate": "gitea-1.24.6",
+          "run_id": "320271f1639148c18d8d7339438287aa",
+          "scope": "R10",
+          "step": "after",
+          "method": "GET",
+          "path": "/api/v1/repos/pofowner/evaluation/issues?limit=50&state=all",
+          "request": null,
+          "credential_kind": "scoped-token",
+          "status": 200,
+          "response": [
+            {
+              "id": 11,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/9",
+              "number": 9,
+              "title": "pof-idempotency-check",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 10,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/8",
+              "number": 8,
+              "title": "pof-idempotency-check",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 9,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/7",
+              "number": 7,
+              "title": "pof-signed-webhook",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 8,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/6",
+              "number": 6,
+              "title": "pof-labeled",
+              "labels": [
+                {
+                  "id": 1,
+                  "name": "pof-alpha",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/1"
+                },
+                {
+                  "id": 2,
+                  "name": "pof-beta",
+                  "description": "",
+                  "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/labels/2"
+                }
+              ],
+              "state": "open"
+            },
+            {
+              "id": 6,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/5",
+              "number": 5,
+              "title": "pof-seed-5",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 5,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/4",
+              "number": 4,
+              "title": "pof-seed-4",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 4,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/3",
+              "number": 3,
+              "title": "pof-seed-3",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 3,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/2",
+              "number": 2,
+              "title": "pof-seed-2",
+              "labels": [],
+              "state": "open"
+            },
+            {
+              "id": 2,
+              "url": "http://127.0.0.1:37095/api/v1/repos/pofowner/evaluation/issues/1",
+              "number": 1,
+              "title": "pof-seed-1",
+              "labels": [],
+              "state": "open"
+            }
+          ],
+          "approved_headers": {},
+          "raw_response_sha256": "4f73fba629b9738db5ee494d6e59bc63ab3112502848f11648a89bb94c5d3e9f",
+          "started_at": "2026-12-27T13:44:38.231258+00:00",
+          "elapsed_ms": 426.514,
+          "receipt_sha256": "219949d482b078dc19ce1e91c2213fb6b65cd30ab1decacd4b62ee8a15ebf9d2"
+        }
+      ],
+      "citations": [
+        {
+          "id": "tag-issue",
+          "url": "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go",
+          "scope": "exact-tag",
+          "section": "issue handlers",
+          "source_sha256": "cb619cd42416218b9b494dff8edf70247a9fe4c7243c7aa4c7ca8d8494dc9da3",
+          "section_links": [
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L330",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L587",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L633",
+            "https://github.com/go-gitea/gitea/blob/v1.24.6/routers/api/v1/repo/issue.go#L756"
+          ],
+          "ssh_http_signature_mentioned": null
+        }
+      ],
+      "created_at": "2026-12-27T13:44:38.676495+00:00",
+      "receipt_sha256": "248593b5b4c4605e6637ea2991e0aaf276e47bcb4a72883b15e586d9b94f6c6a"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R11",
+      "requirement": "HTTP-signature authentication via SSH key is documented for this exact version",
+      "requirement_sha256": "11f9a03e7fb6231eb308791f1264af2d2ea6cde4133de923db552093fae7e358",
+      "status": "UNKNOWN",
+      "reason": "No version-correct SSH HTTP-signature evidence; newer docs cannot substantiate these releases.",
+      "evidence_complete": false,
+      "observations": [],
+      "citations": [
+        {
+          "id": "api-usage",
+          "url": "https://docs.gitea.com/1.24/development/api-usage/",
+          "scope": "version-family",
+          "section": "token scopes / pagination",
+          "source_sha256": "d882ec04dfa7fd4f4f8bb6d20f51f7192d719e782dddd7500b15f9de211727a6",
+          "section_links": [
+            "https://docs.gitea.com/1.24/development/api-usage/#authentication",
+            "https://docs.gitea.com/1.24/development/api-usage/#generating-and-listing-api-tokens",
+            "https://docs.gitea.com/1.24/development/api-usage/#oauth2-provider",
+            "https://docs.gitea.com/1.24/development/api-usage/#pagination"
+          ],
+          "ssh_http_signature_mentioned": false
+        }
+      ],
+      "created_at": "2026-12-27T13:44:38.677353+00:00",
+      "receipt_sha256": "1306fc191180aea1d82fdb15e4e3c0e1e1063b7b81cb90e8f66b7646c2870661"
+    },
+    {
+      "candidate": "gitea-1.24.6",
+      "run_id": "320271f1639148c18d8d7339438287aa",
+      "binary_sha256": "bb09d565d7e22ed07a9525d22e6f7c468ec00b58484a9691d61ff70940452676",
+      "config_sha256": "ad560690e2a4b7780a8020a880793b356949bc95170126efddc49c08ac226d96",
+      "approval_sha256": "c9bc70105eff5175e508e340251be17eb8630ab8fd6a84b57a44e63e2f947b28",
+      "requirement_id": "R12",
+      "requirement": "Atomic rollback of issue creation on failed webhook delivery",
+      "requirement_sha256": "d197d1695d2507216e6ca10fa80e96df5759028c8c411ea0708586deb9bcfa45",
+      "status": "UNKNOWN",
+      "reason": "Rollback-on-webhook-failure is not an approved probe.",
+      "evidence_complete": false,
+      "observations": [],
+      "citations": [],
+      "created_at": "2026-12-27T13:44:38.677446+00:00",
+      "receipt_sha256": "2f75c2204f60784fece851042a337804356af27521bb9c05b76dc9232be83fef"
+    }
+  ],
+  "probe_errors": [],
+  "probe_elapsed_seconds": 9.791,
+  "counts": {
+    "setup": 18,
+    "probe_observations": 30
+  },
+  "created_at": "2026-12-27T13:44:38.677487+00:00",
+  "receipt_sha256": "145ee60ab28d3263e389c9203862885775581812be9d60e4d89989b6a462f3fb"
+}
