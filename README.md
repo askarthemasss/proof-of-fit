@@ -7,7 +7,7 @@
 ![Database](https://img.shields.io/badge/PostgreSQL-Tested%2016.2-4169E1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical or optional local semantic/hybrid retrieval, and offers a bounded scripted MCP evidence-note plan with explicit approval and measured member-scoped execution metrics. It is **local only**: no public service, external provider calls, generated answers or commercial superiority claim. Historical verified results never imply current service verification.
+> The current MVP validates, replays and saves archived evidence from actual isolated API experiments, and indexes versioned tenant text for cited lexical or optional local semantic/hybrid retrieval, and offers a bounded scripted MCP evidence-note plan with explicit approval, measured member-scoped execution metrics and durable local embedding jobs. It is **local only**: no public service, external provider calls, generated answers or commercial superiority claim. Historical verified results never imply current service verification.
 
 ## Architecture at a glance
 
@@ -36,6 +36,10 @@ flowchart LR
   F --> GRA[Guarded scripted planner]
   GRA -->|Official MCP memory transport| MCP[Scoped search / approved note tool]
   MCP --> P
+  F -->|Scoped enqueue and status| J[Embedding job and attempt queue]
+  J --> P
+  W[Explicit local member worker] -->|Fenced claim| J
+  W --> E
   F -->|Atomic admission| Q[Member request budget]
   Q --> P
   F -->|Bounded metadata only| T[Member traces / p95]
@@ -63,12 +67,13 @@ See [local verification record](evidence/app-qa/workspace-verification.json) for
 | Persistence | PostgreSQL SQL migrations, psycopg 3.3.11, JSONB snapshots, forced RLS, tenant document/chunk/embedding tables |
 | Retrieval | Local plain-text ingestion, exact deterministic chunk offsets/hashes, PostgreSQL simple full-text lexical matching (GIN), version and tenant scoped chunk citations; opt-in real ONNX MiniLM 384-d exact cosine, RRF and local cross-encoder reranking |
 | Guarded agent | Pinned MCP Python SDK 1.29.0, fixed scripted plan, validated structured tool receipts, member/tenant-scoped durable runs and digest-bound local note approval |
+| Background indexing | Member-scoped durable PostgreSQL jobs, expiring leases, fenced claim/atomic completion, bounded attempt history, local CLI worker and Angular status |
 | Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
 | Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
 | Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, Chromium end-to-end |
 | CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
 | Observability and admission | Member-scoped append-only PostgreSQL trace events; measured latency and explicit usage coverage; atomic member rate limits; opt-in bounded structured-output library |
-| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, LLM-driven planning and vector memory, durable queues, OpenTelemetry, production auth and deployment |
+| Planned (not implemented) | Generated grounded answers, scalable ANN index, broader evals and LLM-as-a-judge, provider/model adapters, LLM-driven planning and vector memory, hosted worker scheduler, OpenTelemetry, production auth and deployment |
 
 ### Local workspace request flow
 
@@ -104,7 +109,7 @@ pip install -r requirements-workspace.txt
 (cd frontend && npm ci --no-fund --no-audit && npm run build)
 ```
 
-3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent or observability/admission tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+3. As the dedicated database migration owner, apply each numbered SQL file under `migrations/` in order exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/<numbered-file>.sql`. Apply only not-yet-applied migrations to the dedicated local workspace. The app refuses startup with missing forced RLS on retrieval, agent, observability/admission or queue tables. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
 4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
 
 ```sql
@@ -145,9 +150,44 @@ This is local only. Never expose it by a tunnel, public bind address or reverse 
 | GET | /api/workspace/agent-runs | Bearer | Last 30 member-owned durable runs |
 | GET | /api/workspace/agent-runs/{uuid} | Bearer | Member-scoped trace and proposed effect |
 | POST | /api/workspace/agent-runs/{uuid}/approve | Bearer | Explicit digest-bound local note commit |
+| POST | /api/workspace/embedding-jobs | Bearer | Enqueue existing tenant document with client job UUID |
+| GET | /api/workspace/embedding-jobs | Bearer | Last 100 member-owned jobs |
+| GET | /api/workspace/embedding-jobs/{uuid} | Bearer | Durable scoped job and attempts |
+| POST | /api/workspace/embedding-jobs/{uuid}/cancel | Bearer | Cancel only a queued job |
 | GET | /api/workspace/metrics | Bearer | Member-only measured operation and local model batch counts, p95, error and usage coverage |
 
 POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401 on syntactically valid requests; invalid request bodies may return 422 before credential processing. Missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
+
+## P7: durable local embedding queue
+
+An explicitly queued document can be embedded later, including one originally ingested while local models were disabled. Existing synchronous ingestion and manual embedding endpoints are unchanged. The Angular **Embedding queue** section records the selected indexed source, shows persisted status/attempt history and supports queued cancellation. It never starts a worker automatically. The API accepts only a client-generated `job_id` UUID and a tenant-visible `document_id` UUID, with a pinned server-side model ID. A repeated identical job UUID returns the same durable status; reuse for another document is rejected. The member can enqueue only 20 pending jobs, list the last 100, and inspect known IDs. Job/attempt rows are member- and tenant-scoped via RLS, while corpus evidence remains tenant-shared.
+
+Use a **separate private local worker shell** with the restricted `PROOF_FIT_DATABASE_URL`, `PROOF_FIT_MODEL_DIR` (verified installed model files), and short-lived `PROOF_FIT_WORKER_TOKEN` for the member who enqueued the jobs, supplied by your local secret manager. Never print or commit credentials. No admin DSN is used.
+
+```sh
+python -B -m app.embedding_worker --max-jobs 5
+```
+
+The worker claims at most 1–20 attempts per invocation and exits when no eligible job remains or when the shared synchronous embedding budget (4 per member per minute) is exhausted. Queue enqueue and cancel each have separate 30/minute member limits. A rate-limited claim rolls back and does not consume an attempt. P5 records metadata-only HTTP admission and actual worker/model batch traces; no token estimates, source text or provider charge claims. Model startup is opt-in; no external model requests. The hosted configuration does not start this worker or provide automatic processing. Hosted use or configured remote database work requires separately authorized rollout; no hosted worker has been verified. Lease claims commit before execution. Reclaims close expired attempts, and the maximum three claims includes crash recovery. Before embedding, the worker checks its exact unexpired lease and locks the job row. The embedding effects (existing immutable document/model/ordinal uniqueness) and terminal successful job/attempt records commit together. A process exit during execution rolls back both. A lost response is not a reason to create another job. Refresh the status or retry the same client UUID. Separate jobs may repeat CPU work but cannot duplicate stored embeddings. Running jobs are not cancellable, and an expired lease is reconciled only when a worker next claims; there is no automatic scheduler, global cross-member worker, external write or production queue claim.
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant API as Workspace API
+    participant DB as PostgreSQL
+    participant Worker as Scoped local CLI
+    Member->>API: Enqueue existing document UUID and job UUID
+    API->>DB: Authenticate and persist member-owned job
+    DB-->>API: Queued record
+    Worker->>DB: Scoped claim with lease and attempt
+    Worker->>DB: Validate lease and lock job
+    Worker->>Worker: Run pinned local ONNX encoder
+    Worker->>DB: Commit embeddings and success atomically
+    Member->>API: Refresh status and attempt history
+    API-->>Member: Persisted outcome
+```
+
+Actual tests use disposable PostgreSQL and a separate worker subprocess; deterministic failure fixtures cover concurrent claims, fencing, lost lease, terminal retry count, abrupt worker process exit and rollback after embedding insertion. The opt-in local-model suite runs the actual CLI and validates subsequent semantic retrieval. Chromium exercises enqueue response-loss readback, cancellation, signed-in/out and cross-tenant denied status. Fixture failure injection is not a real-world SLA or benchmark.
 
 ## P3: actual local semantic and hybrid retrieval
 

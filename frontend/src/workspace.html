@@ -76,6 +76,7 @@
         }
       }
     </section>
+    <embedding-jobs [credential]="agentCredential()" [onExpired]="expireAgentSession" [documents]="documents()"/>
     <guarded-agent [credential]="agentCredential()" [onExpired]="expireAgentSession"/>
     <proof-metrics-panel [metrics]="metrics()" [busy]="busy()" (refresh)="refreshMetrics()"></proof-metrics-panel>
     @if (selected(); as item) {

@@ -105,3 +105,7 @@ For full local reproduction, see [HOSTING.md](HOSTING.md), including the
 non-root Docker + real PostgreSQL container CI. Keep release evidence tied to
 the tested commit and deployment status; Vercel quota exhaustion, account
 permission failure or unverified endpoint remains a blocker, not success.
+
+### Background indexing scope
+
+The P7 embedding queue may record member-owned work, but the hosted configuration does not create or start a worker. Processing is explicit via the separately configured local CLI and pinned ONNX files. No hosted worker schedule or hosted queue execution has been verified. Apply the queue migration with the other numbered migrations before starting the revised app.

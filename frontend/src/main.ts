@@ -1,6 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { GuardedAgent } from './guarded-agent';
+import { EmbeddingJobs } from './embedding-jobs';
 import { MetricsPanel, WorkspaceMetrics } from './metrics-panel';
 
 type Version = '1.23.8' | '1.24.6';
@@ -20,7 +21,7 @@ class ApiError extends Error {
 @Component({
   selector:'proof-workspace',
   standalone:true,
-  imports:[GuardedAgent,MetricsPanel],
+  imports:[GuardedAgent,MetricsPanel,EmbeddingJobs],
   templateUrl:'./workspace.html'
 })
 export class Workspace {
