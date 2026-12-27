@@ -1,0 +1,26 @@
+<section class="panel corpus">
+  <div class="section-title"><div><p class="eyebrow">BACKGROUND INDEXING</p><h2>Embedding queue</h2></div><button class="secondary" [disabled]="busy()" (click)="refresh()">Refresh jobs</button></div>
+  <p>Queue a source for the explicit local worker. The web server does not run it automatically. Existing synchronous indexing remains available where configured.</p>
+  <label for="queue-doc">Document to embed</label>
+  <select id="queue-doc" [disabled]="busy()||!!draft()" [value]="document()" (change)="document.set($any($event.target).value)">
+    <option value="">Choose indexed source</option>
+    @for(doc of documents();track doc.id){<option [value]="doc.id">{{doc.title}} · {{doc.source_version}}</option>}
+  </select>
+  <button class="primary" [disabled]="busy()||(!document()&&!draft())" (click)="enqueue()">{{draft()?'Retry same job':'Queue embedding'}}</button>
+  @if(!jobs().length){<p>No embedding jobs recorded by this member.</p>}
+  @for(job of jobs();track job.id){
+    <div class="doc-entry">
+      <strong>{{job.state}} · {{job.attempts}} / 3 attempts</strong>
+      <small>Document {{job.document_id}} · {{job.updated_at}}</small>
+      @if(job.embedded_chunks!==null){<small>{{job.embedded_chunks}} chunks indexed</small>}
+      @if(job.error_code){<small>{{job.error_code}}</small>}
+      <button class="secondary" [disabled]="busy()" (click)="inspect(job.id)">View job history</button>
+      @if(job.state==='queued'){<button class="secondary" [disabled]="busy()" (click)="cancel(job)">Cancel queued job</button>}
+    </div>
+  }
+  @if(selected();as job){
+    <p>Job history: {{job.id}}</p>
+    @for(attempt of job.history;track attempt.attempt){<p>Attempt {{attempt.attempt}} · {{attempt.state}} @if(attempt.error_code){· {{attempt.error_code}}}</p>}
+  }
+  <p role="status" aria-live="polite">{{message()}}</p>
+</section>

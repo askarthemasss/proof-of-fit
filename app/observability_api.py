@@ -22,12 +22,20 @@ def request_operation(request: Request) -> Operation | None:
     if request.method!="POST":
         return None
     path=request.url.path
+    if path=="/api/workspace/memory":
+        return Operation.MEMORY_SAVE
+    if path=="/api/workspace/memory/search":
+        return Operation.MEMORY_SEARCH
     if path=="/api/workspace/documents":
         return Operation.CORPUS_INGEST
     if path=="/api/workspace/search":
         return Operation.CORPUS_SEARCH
     if re.fullmatch(r"/api/workspace/documents/[^/]+/embed",path):
         return Operation.DOCUMENT_EMBED
+    if path=="/api/workspace/embedding-jobs":
+        return Operation.EMBEDDING_ENQUEUE
+    if re.fullmatch(r"/api/workspace/embedding-jobs/[^/]+/cancel",path):
+        return Operation.EMBEDDING_CANCEL
     if path=="/api/workspace/agent-runs":
         return Operation.AGENT_RUN
     if re.fullmatch(r"/api/workspace/agent-runs/[^/]+/approve",path):

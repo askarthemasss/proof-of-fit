@@ -87,9 +87,17 @@ def main():
     repeated = exchange(agent_path + "/approve", 200, token=a, method="POST",
                         data={"effect_sha256":agent["effect_sha256"]})
     assert repeated == saved == exchange(agent_path, 200, token=a)
+    queue_body={"job_id":str(uuid4()),"document_id":doc["id"]}
+    job=exchange("/api/workspace/embedding-jobs",201,token=a,method="POST",data=queue_body)
+    assert job["state"]=="queued" and job["attempts"]==0 and job["history"]==[]
+    assert exchange("/api/workspace/embedding-jobs",201,token=a,method="POST",data=queue_body)==job
+    path="/api/workspace/embedding-jobs/"+job["id"]
+    exchange(path,404,token=b)
+    assert exchange(path+"/cancel",200,token=a,method="POST",data={})["state"]=="cancelled"
+    assert exchange(path,200,token=a)["state"]=="cancelled"
     metrics=exchange("/api/workspace/metrics",200,token=a)["operations"]
     operation_names={event["operation"] for event in metrics}
-    assert {"corpus_ingest","corpus_search","agent_run","agent_approve"} <= operation_names
+    assert {"corpus_ingest","corpus_search","agent_run","agent_approve","embedding_enqueue","embedding_cancel"} <= operation_names
     assert all(event["known_cost_usd"] is None and event["input_tokens"] is None for event in metrics)
     other_metrics=exchange("/api/workspace/metrics",200,token=b)["operations"]
     # B legitimately made its own search and denied approval attempt; neither
@@ -100,7 +108,7 @@ def main():
     own_search=next(event for event in other_metrics if event["operation"]=="corpus_search")
     assert own_search["events"] == 1 and own_search["rejected"] == 0
 
-    print("Local container smoke passed: assets, origin, auth, historical assessment, real tenant retrieval and guarded MCP idempotent approval.")
+    print("Local container smoke passed: assets, origin, auth, historical assessment, real tenant retrieval and guarded MCP idempotent approval, durable queue enqueue/cancel/readback and tenant denial.")
 
 if __name__ == "__main__":
     main()

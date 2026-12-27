@@ -1,0 +1,44 @@
+<section class="panel corpus" aria-labelledby="memory-heading">
+  <p class="eyebrow">PRIVATE MEMBER MEMORY</p><h2 id="memory-heading">Consented long-term evidence memory</h2>
+  <p>Separate from the guarded agent's short-lived run context. Nothing is saved automatically: explicitly author a concise summary tied to a retrieved source citation. Do not include personal data, credentials or private document text. A conservative input guard is not a complete PII detector. Up to 100 memories per member.</p>
+  @if(!modelEnabled()){<p class="warn">Local vector model disabled. Saving and vector search are unavailable; existing memory listing and forgetting remain available.</p>}
+  <div class="grid">
+    <div>
+      <label for="memory-source">Source citation from current corpus results</label>
+      <select id="memory-source" [disabled]="busy()||!!pendingDraft()||!modelEnabled()" [value]="selectedSource()" (change)="selectedSource.set($any($event.target).value)">
+        <option value="">Search the corpus then select a citation</option>
+        @for(source of sources();track source.document_id+':'+source.ordinal){<option [value]="source.document_id+':'+source.ordinal">{{source.title}} · {{source.source_version}} · chunk {{source.ordinal}}</option>}
+      </select>
+      <label for="memory-summary">Member-authored evidence summary</label>
+      <textarea id="memory-summary" maxlength="600" rows="4" [disabled]="busy()||!!pendingDraft()||!modelEnabled()" [value]="summary()" (input)="summary.set($any($event.target).value)"></textarea>
+      <label for="memory-consent"><input id="memory-consent" type="checkbox" [disabled]="busy()||!!pendingDraft()||!modelEnabled()" [checked]="consent()" (change)="consent.set($any($event.target).checked)"> I consent to saving this non-sensitive summary and its local vector until I forget it.</label>
+      <button class="primary" [disabled]="busy()||!modelEnabled()||(!pendingDraft()&&(!selectedSource()||!summary().trim()||!consent()))" (click)="save()">{{pendingDraft()?'Retry same consented memory':'Save private memory'}}</button>
+    </div>
+    <div>
+      <label for="memory-version">Memory source version</label>
+      <input id="memory-version" maxlength="80" [value]="version()" (input)="setVersion($any($event.target).value)">
+      <label for="memory-query">Private memory vector query</label>
+      <input id="memory-query" maxlength="250" [value]="query()" (input)="setQuery($any($event.target).value)">
+      <button class="primary" [disabled]="busy()||!modelEnabled()||!query().trim()||!version().trim()" (click)="search()">Search private memory</button>
+      @if(searched()){
+        <h3>Matching private memories</h3>
+        @if(!hits().length){<p>No matching private memories in this version.</p>}
+        @for(hit of hits();track hit.id){<article class="memory-hit"><p class="source-excerpt">{{hit.summary}}</p><small>{{hit.title}} · {{hit.source_version}} · chunk {{hit.ordinal}}</small><small>Cosine score {{hit.cosine_score}} (not confidence)</small></article>}
+      }
+    </div>
+  </div>
+  <div class="section-title"><h3>My saved memories</h3><button class="secondary" [disabled]="busy()" (click)="refresh()">Refresh memories</button></div>
+  @if(!rows().length){<p>No private memories saved.</p>}
+  @for(row of rows();track row.id){
+    <article class="memory-entry doc-entry">
+      <strong>{{row.title}} · {{row.source_version}}</strong><p class="source-excerpt">{{row.summary}}</p>
+      <small>Member-authored · {{row.consent_version}} · {{row.model_id}}</small>
+      <small>{{row.source_url}} · chunk {{row.ordinal}} · source offsets {{row.start_offset}}–{{row.end_offset}}</small>
+      <small class="hash">Source SHA-256 {{row.document_sha256}} · Chunk SHA-256 {{row.chunk_sha256}}</small>
+      <small class="hash">Summary SHA-256 {{row.summary_sha256}}</small>
+      @if(forgetId()===row.id){<p>Delete this active memory summary and vector? Source document and other records remain.</p><button class="secondary" [disabled]="busy()" (click)="forget(row.id)">Confirm forget</button><button class="secondary" [disabled]="busy()" (click)="forgetId.set(null)">Cancel</button>}
+      @else{<button class="secondary" [disabled]="busy()" (click)="forgetId.set(row.id)">Forget memory</button>}
+    </article>
+  }
+  <p role="status" class="notice" aria-live="polite">{{busy()?'Working on memory…':status()}}</p>
+</section>

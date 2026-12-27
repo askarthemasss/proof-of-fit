@@ -9,6 +9,10 @@ LIMITS_PER_MINUTE=MappingProxyType({
     Operation.DOCUMENT_EMBED:4,
     Operation.AGENT_RUN:20,
     Operation.AGENT_APPROVE:30,
+    Operation.MEMORY_SAVE:12,
+    Operation.MEMORY_SEARCH:20,
+    Operation.EMBEDDING_ENQUEUE:30,
+    Operation.EMBEDDING_CANCEL:30,
 })
 
 def verify_rate_table(cursor):

@@ -57,8 +57,8 @@ flowchart LR
 One PostgreSQL counter row exists per member and expensive operation. Atomic
 UPSERT reserves admission at the database-clock minute, so independent app
 processes cannot use separate budgets. Current limits: 12 corpus ingestion,
-60 corpus search, 4 manual document embedding, 20 agent run and 30 agent approval/effect per
-minute. Embedding and agent routes have separate counters. Valid bearer requests
+60 corpus search, 4 manual document embedding, 20 agent run, 30 agent approval/effect, 12 explicitly consented memory saves and 20 private memory vector searches per
+minute. Embedding and agent routes have separate counters. Explicit local queue workers share the synchronous document embedding budget; queue enqueue and cancellation have 30/minute member budgets, and actual worker/model batches emit scoped metadata. Valid bearer requests
 count even if body validation subsequently rejects them; unknown credentials
 cannot allocate another member's row. Exhaustion returns HTTP 429 with a
 conservative Retry-After of 60 seconds; DB admission failure returns 503 without
