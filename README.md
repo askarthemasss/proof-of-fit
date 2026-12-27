@@ -1,4 +1,131 @@
-# Proof-of-Fit Phase 0 — local, reproducible feasibility pilot
+# Proof-of-Fit
+
+**Version-aware technical acceptance evidence for integration engineers and AI agents.**
+
+![Stack](https://img.shields.io/badge/Angular-22.3.4-DD0031)
+![API](https://img.shields.io/badge/FastAPI-0.141.1-009688)
+![Database](https://img.shields.io/badge/PostgreSQL-Tested%2016.2-4169E1)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+> The current MVP validates, replays and saves archived evidence from actual isolated API experiments. It is **local only**: no public service, external provider calls, model inference, or commercial superiority claim. Historical verified results never imply current service verification.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  U[Operator] --> UI[Angular 22 workspace]
+  U --> V[Read-only archive explorer]
+  UI -->|Same-origin bearer API| F[FastAPI + Pydantic]
+  V --> F
+  F --> C[Verified receipt catalog]
+  C --> D[Sealed Gitea fixture reports]
+  C --> R[Deterministic drift replay]
+  F -->|Hash credential + scoped transaction| A[PostgreSQL auth lookup]
+  A -->|Tenant and member| S[Assessment store]
+  S --> P[(PostgreSQL forced row-level security)]
+  O[Local operator CLI] -->|Admin connection only| A
+  G[Offline approved fixture runner] --> D
+  style P fill:#305580,color:#fff
+  style C fill:#234f46,color:#fff
+```
+
+### Current technology stack
+
+| Layer | Implemented technology and role |
+| --- | --- |
+| Web UI | Angular 22.3.4, strict TypeScript, responsive CSS and signals; legacy read-only archive explorer remains available |
+| API | FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1; structured historical matrix and scoped assessment endpoints |
+| Persistence | PostgreSQL SQL migration, psycopg 3.3.11, JSONB snapshots and forced RLS |
+| Tenant access | SHA-256 digests of high-entropy 8-hour bearer credentials; operator provisioning/revocation; request-scoped tenant/member identity; browser-memory-only credential |
+| Evidence | Python deterministic sealed receipt validation, version-scoped citations, preregistered replay manifests; locally executed pinned Gitea 1.23.8/1.24.6 |
+| Validation | Python unittest, FastAPI TestClient, real disposable PostgreSQL integration tests, Angular production build, optional Chromium end-to-end |
+| CI | Read-only permissions, pinned Actions, bounded PR and main workflows; no deployment |
+| Planned (not implemented) | Hybrid RAG + pgvector, provider/model adapters, human-approved MCP agent loop, durable queues, OpenTelemetry, model evals/metrics, production auth and deployment |
+
+### Local workspace request flow
+
+```mermaid
+sequenceDiagram
+    actor Operator
+    participant UI as Angular UI
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    Operator->>UI: Enter short-lived credential
+    UI->>API: GET /api/workspace/me (Bearer)
+    API->>DB: Hash token and check expiry/revocation
+    DB-->>API: Tenant and member identity
+    API-->>UI: Authorized profile
+    Operator->>UI: Select version/replay and save
+    UI->>API: POST /api/workspace/assessments
+    API->>API: Validate archive; compute historical matrix
+    API->>DB: Transaction-local tenant scope + RLS INSERT
+    DB-->>API: Persisted assessment
+    API-->>UI: 201 historical evidence snapshot
+    Note over UI,DB: Other tenants cannot retrieve known assessment IDs
+```
+
+## Run the authenticated workspace locally
+
+1. Install Python 3.12+, Node 24, and a supported, maintained local PostgreSQL release. Use a **dedicated test cluster/database**, not an existing production database.
+2. Build Angular and install server dependencies:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-workspace.txt
+(cd frontend && npm ci --no-fund --no-audit && npm run build)
+```
+
+3. As the dedicated database migration owner, apply `migrations/0001_workspace.sql` exactly once using `psql -v ON_ERROR_STOP=1 -1 -f migrations/0001_workspace.sql`. The new cluster-level NOLOGIN role `proof_fit_app` intentionally fails if it already exists. Use an owner-only admin connection to a fresh dedicated cluster; this migration is not a reset script.
+4. Create a separate runtime login with a strong password (use `\password` interactively, not plaintext SQL history), then grant restricted access:
+
+```sql
+CREATE ROLE proof_fit_login LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+GRANT proof_fit_app TO proof_fit_login;
+```
+
+5. Set `PROOF_FIT_ADMIN_DATABASE_URL` securely in the operator-only shell. Create a disposable workspace and short-lived credential:
+
+```sh
+python -m app.workspace_admin provision --tenant "Local sandbox" --name "Reviewer"
+```
+
+The CLI prints the credential once in your private terminal. Do not paste it into chat, URL, repository, screenshots or logs. The eight-hour credential can be revoked with the CLI `revoke --tenant-id UUID --member-id UUID`; this rejects subsequent requests. An already authorized in-flight transaction may finish. There is no public registration or refresh endpoint.
+6. In a **different** app shell, set `PROOF_FIT_DATABASE_URL` to the restricted login connection string via your local secret manager. Do not set the admin DSN in the app process. Start `python -B -m app.main`, bound to IPv4 loopback. Open `http://127.0.0.1:8765/workspace`. Existing archive viewer remains at `/`. Use the issued token to open the tenant workspace, save a snapshot and inspect it after re-login.
+
+This is local only. Never expose it by a tunnel, public bind address or reverse proxy. The service refuses owner/superuser/bypass-RLS credentials and validates required table RLS. SQL is parameterized; tenant/member IDs derive from authenticated credential, not request input. DB RLS also fences unscoped and cross-tenant records. A process with arbitrary SQL access to the runtime connection can set transaction scope; this is not a malicious-database-client security boundary. No SSO, rate limiting, TLS termination, centralized identity management, audit retention policy, or production session protocol yet.
+
+### API surface
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | /healthz | None | Local archive and workspace mode (not provider health) |
+| GET | /api/scenarios | None | Public disposable archived-fixture replay scenarios |
+| GET | /api/fixtures/{version}/matrix | None | Public historical evidence matrix |
+| GET | /api/fixtures/{version}/receipts/{requirement_id} | None | Public historical receipt |
+| GET | /api/workspace/me | Bearer | Current scoped tenant/member |
+| GET | /api/workspace/assessments | Bearer | Latest 100 tenant-owned assessments |
+| POST | /api/workspace/assessments | Bearer | Save a server-computed historical snapshot |
+| GET | /api/workspace/assessments/{uuid} | Bearer | Tenant-scoped historical assessment; absent/other-tenant returns 404 |
+
+POST accepts `{"label":"Integration review","version":"1.23.8","scenario_id":null}`. Extra fields are rejected; the caller cannot supply its own tenant identity or forge a live result. Missing/expired/revoked credentials return 401; missing workspace DB returns 503. Browser network/transport failure during save is intentionally uncertain: refresh saved records before retrying, not automatic mutation retries.
+
+### Test the project
+
+```sh
+# Optional packaged PostgreSQL 16.2 binary only for isolated local test fixtures:
+pip install pgserver==0.1.4
+python -B -m unittest discover -s tests -v
+# Or set PG_BIN_DIR to an installed supported PostgreSQL bin directory.
+# Database tests skip if both psycopg and a local PostgreSQL binary are unavailable.
+(cd frontend && npm ci --no-fund --no-audit && npm run build)
+```
+
+The real database test harness starts randomly addressed loopback PostgreSQL with distinct generated SCRAM credentials, no Unix socket or external listener, applies the migration, and disposes of the instance. It tests actual authorization and forced RLS (including direct SQL), token expiration/revocation, immutable historical save/readback, forged tenant/evidence payloads and cross-tenant denial without leaking row existence. Never point tests at an existing database.
+
+Optional end-to-end: with a locally installed `playwright-core` and Chromium, set `PLAYWRIGHT_MODULE` to its entrypoint and `CHROMIUM_EXECUTABLE` to Chromium, then run `python -B -m scripts.workspace_browser_smoke`. The runner creates and destroys its own PostgreSQL fixture; no model calls or external requests. It is not yet a hosted CI browser gate.
+
+## Research history: Phase 0
 
 A buyer or forward-deployed engineer needs to prove whether a candidate API satisfies specific integration requirements, not merely receive a confident summary of vendor documentation. This small local pilot binds exact requirements, provider version, source citations, approval scope, actual observations, and deterministic verdicts into replayable evidence. It is **not** an LLM, an autonomous tool runtime, or a production service.
 
@@ -69,7 +196,7 @@ python3 -B -m proof_of_fit.reclassify evidence/run-3/gitea-1.23.8.json evidence/
 - Offline tests cover unapproved writes, external paths, wrong scopes, malformed or missing observations, cross-run/cross-candidate evidence, false green status, mismatched idempotency key, invalid or missing webhook proof, secret-field redaction, and the Gitea 201 correction. Scope is the defined tests only.
 - No general AI/agent inference, MCP transport, tenant service, browser dashboard, deployed queue, cloud or live provider integration beyond the two local actual instances yet. Product roadmap is conditional; see [BUILD_PLAN.md](BUILD_PLAN.md).
 
-## Architecture, once validated
+## Original Phase 0 proposed architecture (historical roadmap)
 
 Angular UI and authenticated MCP clients → FastAPI/Pydantic coordinator → version-aware retrieval, explicit approval and scoped runner → local approved API fixture. PostgreSQL/pgvector stores source/version/evidence and job leases; tracing and metrics expose observed rather than fabricated model quality, costs and latency.
 
@@ -89,7 +216,7 @@ See [READY_TO_BUILD.md](READY_TO_BUILD.md) for the decision and scoped full-stac
 
 Reproduce offline: `python3 -B -m proof_of_fit.drift --out /tmp/proof-of-fit-drift.json`. Raw repetitions are `evidence/drift-comparison.json` and `evidence/drift-comparison-repeat.json`; 27 deterministic tests cover Phase 0 and 0B. Prior report verification and cache/index construction are recorded separately from tiny in-process comparison timings. GO for portfolio MVP only.
 
-## Local product slice (P1 preparation)
+## Initial read-only product slice (P1 preparation, historical)
 
 A runnable **read-only archive/replay viewer** built from the actual Phase 0 Gitea receipts, not a newly tested service. The startup lifespan validates both historical reports using their existing sealed observations and deterministic verdict logic. The UI inspects real archived proof and simulates configuration/version/source changes. No internet/provider calls, external accounts, mutations, AI calls, or deployment are needed.
 
