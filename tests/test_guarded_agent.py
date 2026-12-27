@@ -63,6 +63,13 @@ class AgentPostgresTests(unittest.TestCase):
                 VALUES (%s,%s,%s,statement_timestamp()+interval '1 hour')""",
                 (hashlib.sha256(cls.second[2].encode("ascii")).digest(),*cls.second[:2]))
 
+    def setUp(self):
+        # Independent tests reuse disposable member tokens; reset their rate windows.
+        from app.workspace_store import WorkspaceStore
+        for member in (self.a,self.b,self.second):
+            with WorkspaceStore(self.dsn).scoped(member[2]) as (cursor,_):
+                cursor.execute("UPDATE proof_fit.rate_limit SET bucket_start=statement_timestamp()-interval '1 day'")
+
     def auth(self, principal):
         return {"Authorization":"Bearer "+principal[2]}
 

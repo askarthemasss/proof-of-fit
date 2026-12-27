@@ -166,6 +166,33 @@ try {
   assert.equal(approved.status(),200);
   assert.equal((await approved.json()).trace.filter(t=>t.tool==='save_evidence_note').length,1);
 
+await page.getByRole('button',{name:'Refresh metrics'}).click();
+  await page.getByText('My execution metrics refreshed.').waitFor();
+  const metricsPanel = page.locator('#workspace-metrics');
+  assert.match(await metricsPanel.innerText(),/Corpus ingestion/);
+  assert.match(await metricsPanel.innerText(),/Corpus search/);
+  assert.match(await metricsPanel.innerText(),/Agent run/);
+  assert.match(await metricsPanel.innerText(),/Agent approval and effect/);
+  assert.match(await metricsPanel.innerText(),/Input tokens: Unmeasured/);
+  assert.match(await metricsPanel.innerText(),/Known provider cost: Unmeasured/);
+  const measured=await page.request.get(base+'/api/workspace/metrics',{headers:{Authorization:'Bearer '+tokens[0]}});
+  const summary=await measured.json();
+  assert.equal(summary.operations.find(x=>x.operation==='corpus_ingest').events,2);
+  assert.equal(summary.operations.find(x=>x.operation==='agent_run').events,1);
+  assert.equal(summary.operations.find(x=>x.operation==='agent_approve').events,2);
+  if(process.env.PROOF_FIT_MODEL_DIR){
+    for(const operation of ['embedding_batch','rerank_batch']){
+      const modelMetric=summary.operations.find(x=>x.operation===operation);
+      assert.ok(modelMetric?.model_version);
+      assert.ok(modelMetric.input_tokens>0);
+      assert.equal(modelMetric.input_tokens_measured,modelMetric.events);
+      assert.equal(modelMetric.output_tokens,null);
+      assert.equal(Number(modelMetric.known_cost_usd),0);
+      assert.equal(modelMetric.cost_measured,modelMetric.events);
+    }
+  }else{
+    assert.equal(summary.operations.some(x=>x.operation==='embedding_batch'||x.operation==='rerank_batch'),false);
+  }
   let results = await page.request.get(base+'/api/workspace/assessments',{headers:{Authorization:'Bearer '+tokens[0]}});
   assert.equal(results.status(),200);
   const row = (await results.json()).find(r=>r.label==='Tenant A browser proof');
@@ -181,6 +208,10 @@ try {
   await login(tokens[1]);
   await page.getByRole('heading',{name:'Tenant B',exact:true}).waitFor();
   await page.getByText('No assessments saved in this workspace yet.').waitFor();
+  await page.getByRole('button',{name:'Refresh metrics'}).click();
+  await page.getByText('My execution metrics refreshed.').waitFor();
+  assert.match(await metricsPanel.innerText(),/0 measured events/);
+  assert.equal(await metricsPanel.getByText('Corpus ingestion',{exact:true}).count(),0);
   await page.getByLabel('Source version',{exact:true}).fill('browser-source-v1');
   await page.getByLabel('Lexical query (uses the selected source version)').fill('chunkproof');
   await page.getByRole('button',{name:'Search corpus'}).click();
@@ -223,5 +254,5 @@ try {
   }
   assert.deepEqual(errors,[]);
   assert.deepEqual(outbound,[]);
-  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, zero unexpected JS errors/outbound requests.');
+  console.log('Actual Chromium workspace smoke passed: unauthorized token, tenant A persisted replay, four responsive widths, sign-out, tenant B denied known row, reload cleared token, tenant A readback, lexical ingestion/cited results with inert source markup, Tenant B search empty, committed source reconciled after a deliberately lost response without duplicate, guarded MCP plan and approved note reconciled after lost response, cross-tenant run denied, actual member-scoped request and optional local model batch metrics, zero unexpected JS errors/outbound requests.');
 } finally { await browser.close(); }

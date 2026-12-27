@@ -87,6 +87,18 @@ def main():
     repeated = exchange(agent_path + "/approve", 200, token=a, method="POST",
                         data={"effect_sha256":agent["effect_sha256"]})
     assert repeated == saved == exchange(agent_path, 200, token=a)
+    metrics=exchange("/api/workspace/metrics",200,token=a)["operations"]
+    operation_names={event["operation"] for event in metrics}
+    assert {"corpus_ingest","corpus_search","agent_run","agent_approve"} <= operation_names
+    assert all(event["known_cost_usd"] is None and event["input_tokens"] is None for event in metrics)
+    other_metrics=exchange("/api/workspace/metrics",200,token=b)["operations"]
+    # B legitimately made its own search and denied approval attempt; neither
+    # implies access to A's successful run or effect.
+    assert {event["operation"] for event in other_metrics} == {"corpus_search","agent_approve"}
+    own_denial=next(event for event in other_metrics if event["operation"]=="agent_approve")
+    assert own_denial["events"] == 1 and own_denial["rejected"] == 1 and own_denial["failed"] == 0
+    own_search=next(event for event in other_metrics if event["operation"]=="corpus_search")
+    assert own_search["events"] == 1 and own_search["rejected"] == 0
 
     print("Local container smoke passed: assets, origin, auth, historical assessment, real tenant retrieval and guarded MCP idempotent approval.")
 

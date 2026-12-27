@@ -3,6 +3,8 @@ from pathlib import Path
 from threading import Lock
 import hashlib
 import json
+from .observability import Operation
+from .trace_context import observe_local_model_batch
 
 MODEL_ID = "minilm-l6-v2-1110a243-quant-avx2"
 RERANK_ID = "ms-marco-minilm-l6-v2-233902d-quant-avx2"
@@ -38,18 +40,22 @@ class LocalModels:
 
     def _run(self,name,inputs):
         np=self.np
-        with self._lock:
-            tok,session=self.sessions[name]
-            encoded=tok.encode_batch(inputs)
-            ids=np.asarray([e.ids for e in encoded],dtype=np.int64)
-            mask=np.asarray([e.attention_mask for e in encoded],dtype=np.int64)
-            types=np.asarray([e.type_ids for e in encoded],dtype=np.int64)
-            supplied={"input_ids":ids,"attention_mask":mask,"token_type_ids":types}
-            try:
-                result=session.run(None,{x.name:supplied[x.name] for x in session.get_inputs()})[0]
-            except Exception:
-                # Do not propagate runtime errors containing local source/model details.
-                raise ModelUnavailable("Local model execution failed") from None
+        operation=Operation.EMBEDDING_BATCH if name=="embed" else Operation.RERANK_BATCH
+        model_version=MODEL_ID if name=="embed" else RERANK_ID
+        with observe_local_model_batch(operation,model_version) as measured_tokens:
+            with self._lock:
+                tok,session=self.sessions[name]
+                encoded=tok.encode_batch(inputs)
+                ids=np.asarray([e.ids for e in encoded],dtype=np.int64)
+                mask=np.asarray([e.attention_mask for e in encoded],dtype=np.int64)
+                measured_tokens(int(mask.sum()))
+                types=np.asarray([e.type_ids for e in encoded],dtype=np.int64)
+                supplied={"input_ids":ids,"attention_mask":mask,"token_type_ids":types}
+                try:
+                    result=session.run(None,{x.name:supplied[x.name] for x in session.get_inputs()})[0]
+                except Exception:
+                    # Do not propagate runtime errors containing local source/model details.
+                    raise ModelUnavailable("Local model execution failed") from None
         return result,mask
 
     def embed(self,texts):

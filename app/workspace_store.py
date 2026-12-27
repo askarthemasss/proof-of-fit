@@ -45,6 +45,10 @@ class WorkspaceStore:
                 """)
                 if cursor.fetchone()["protected"] != 3:
                     raise RuntimeError("Apply the retrieval migration with forced RLS and use a non-owner API runtime role.")
+                from .observability import verify_trace_table
+                from .rate_control import verify_rate_table
+                verify_trace_table(cursor)
+                verify_rate_table(cursor)
 
     @contextmanager
     def scoped(self, token: str):
