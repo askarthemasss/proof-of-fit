@@ -88,3 +88,59 @@ The narrow next hypothesis is not test-generation: a **portable evidence contrac
 See [READY_TO_BUILD.md](READY_TO_BUILD.md) for the decision and scoped full-stack build-ready specification. Both real previous releases' receipts are checked, then 16 preregistered simulated manifest-change scenarios are replayed with gold withheld from workflow functions. Three methods all achieved 192/192 correct decisions and zero false retained verified verdicts. Indexed reconciliation used 336 comparisons versus 1,122 for the direct worksheet (70.1% fewer), but the equally optimized cached worksheet matched 336. No human-effort, competitive-superiority, new-provider-execution or production-readiness claim.
 
 Reproduce offline: `python3 -B -m proof_of_fit.drift --out /tmp/proof-of-fit-drift.json`. Raw repetitions are `evidence/drift-comparison.json` and `evidence/drift-comparison-repeat.json`; 27 deterministic tests cover Phase 0 and 0B. Prior report verification and cache/index construction are recorded separately from tiny in-process comparison timings. GO for portfolio MVP only.
+
+## Local product slice (P1 preparation)
+
+A runnable **read-only archive/replay viewer** built from the actual Phase 0 Gitea receipts, not a newly tested service. The startup lifespan validates both historical reports using their existing sealed observations and deterministic verdict logic. The UI inspects real archived proof and simulates configuration/version/source changes. No internet/provider calls, external accounts, mutations, AI calls, or deployment are needed.
+
+### Start
+
+On a local environment with Python and the listed dependencies installed:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-app.txt
+python3 -B -m app.main
+```
+
+Install command requires package-registry access when dependencies aren't cached. App starts only on `http://127.0.0.1:8765`; do not expose it via a public tunnel/proxy or change the bind address. The archive intentionally has no production authentication or database. Only disposable fixture evidence is included. The server never starts Gitea or calls its endpoints. Archive status is historical, not a live health check. Inbound webhook body hash is not an HTTP response hash; display them separately. Cross-origin browser requests and unexpected Host headers are rejected, CSP disables inline scripts and embedding, assets use same-origin fetch, and displayed text is escaped by the browser DOM. This is a defense-in-depth loopback demo, not a production security boundary.
+
+### Architecture
+
+```text
+Browser (transitional HTML/CSS/JS)
+   | HTTP GET (loopback only)
+   v
+FastAPI / Pydantic response models
+   | validated at startup
+   v
+Immutable archived receipts -> deterministic verdict re-adjudication
+   |                                    |
+   |                             dependency index replay
+   v                                    v
+actual historical archive           simulated stale state
+```
+
+Static viewer: release selection, observed verdict matrix, 16 predeclared changed-manifest scenarios, and receipt detail with source digests, step statuses and inbound webhook HMAC result. Immutable previous verdicts remain visible; affected replay rows become stale/UNKNOWN; unrelated rows retain their prior archived statuses. New target/version execution is deliberately absent, not simulated as actual verification.
+
+- GET `/healthz`: archive startup state, not provider health.
+- GET `/api/scenarios`: approved fixed replay scenarios only.
+- GET `/api/fixtures/1.23.8/matrix` (also `1.24.6`), optional `?scenario=<id>`: actual prior outcomes plus replay simulation; separate flags for historical/current and live verification.
+- GET `/api/fixtures/1.24.6/receipts/R08`: signed webhook proof and source refs, no raw request/response bodies.
+- GET `/openapi.json`: typed schema.
+- No write, arbitrary target, auth bypass, untrusted manifest or probe execution route.
+
+### Acceptance and verification
+
+```bash
+python3 -B -m unittest discover -s tests -v
+# Optional browser verification requires preinstalled Playwright Python and Chromium:
+python3 -B -m scripts.browser_smoke --chromium /usr/bin/chromium
+```
+
+Archive integration tests exercise 24 detail receipts, both matrices, all 16 frozen simulated manifests and invalid scopes. Browser smoke runs actual loopback HTTP in installed Chromium, inspects both versions, checks the signed webhook result, full/source-selective drift, and captures JS errors. Existing 27 research tests remain unchanged. Run browser smoke only in an environment where Chromium sandbox can start; do not disable security merely to make the demo pass.
+
+**What remains P1:** actual Angular SPA, database migrations/PostgreSQL/pgvector and RLS, real OIDC authentication and tenant isolation, authorized writable project/requirement operations, production-grade policy, CI pipeline and approval-gated deployment. The transitional static SPA and immutable catalog are intentionally scoped for the local first slice. No paid model/hosting, public repo, external platform test, provider credentials, or production deployment is claimed. See READY_TO_BUILD.md for the remaining implementation gates.
+
+Current local check: **32/32 tests passed** (27 pilot + 5 app integration methods), including actual API response parsing and every frozen replay. The browser smoke was attempted but blocked before navigation: system Chromium wrapper points at missing `/usr/lib/chromium/chromium`, and Playwright's bundled browser executable is absent. No UI browser success or screenshot is claimed. The HTTP client integration emitted a Starlette deprecation warning regarding its httpx compatibility; test suite still passed, dependency migration is a later tracked item.
