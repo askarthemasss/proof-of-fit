@@ -300,7 +300,7 @@ flowchart LR
   F -->|Metadata only| M[Measured activity dashboard]
 ```
 
-See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. No generated answer, authoritative LLM judge or public hosting is claimed. P9 below separately evaluates a real local LLM without enabling it in the app.
+See [measured metrics, atomic admission and tested structured-output/PII guardrails](docs/observability.md). The workspace dashboard reports actual member request metadata and optional real local ONNX model-batch token counts; it does not infer missing model tokens, cost or live provider quality. **Download metrics JSON** saves the already-displayed member-scoped aggregate as a schema-versioned activity snapshot with an export timestamp, bounded window/count/truncation, per-operation p95 latency, error counts, measured coverage and unchanged null values. This client-side export makes no new server query, includes neither a bearer credential nor source text, and does not assert quality or provider verification; it is not a signed attestation. Sign out clears the in-app snapshot; downloaded files stay on the user’s device. No generated answer, authoritative LLM judge or public hosting is claimed. P9 below separately evaluates a real local LLM without enabling it in the app.
 
 ## Deployment and operational posture
 
