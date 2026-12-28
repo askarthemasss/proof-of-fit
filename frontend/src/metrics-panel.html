@@ -1,9 +1,12 @@
 <section class="panel" id="workspace-metrics">
   <div class="section-title">
     <div><p class="eyebrow">EXECUTION OBSERVABILITY</p><h2>My measured workspace activity</h2></div>
-    <button class="secondary" [disabled]="busy()" (click)="refresh.emit()">Refresh metrics</button>
+    <div class="actions">
+      <button class="secondary" [disabled]="busy()" (click)="refresh.emit()">Refresh metrics</button>
+      <button class="secondary" [disabled]="busy() || !metrics()" (click)="exportMetrics()">Download metrics JSON</button>
+    </div>
   </div>
-  <p>Member-scoped request metadata only. No prompts, customer text or credentials are recorded in these metrics. Latency measures the server action, not network delivery; token and cost measurements are shown only when available.</p>
+  <p>Member-scoped request metadata only. No prompts, customer text or credentials are recorded in these metrics. Latency measures the server action, not network delivery; token and cost measurements are shown only when available. Download saves the currently displayed snapshot, not a fresh server query or provider verification.</p>
   @if (metrics(); as data) {
     <p><strong>{{data.event_count}}</strong> measured events in the last {{data.window_hours}} hours.
       @if (data.truncated) {<span class="warn"> Limited to the latest {{data.max_events}} events.</span>}
