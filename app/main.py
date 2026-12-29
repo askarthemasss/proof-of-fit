@@ -63,6 +63,7 @@ async def local_security(request: Request, call_next):
             return JSONResponse({"detail":"Cross-origin requests disabled"}, status_code=403)
     response = await traced_response(request,call_next)
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     response.headers["Referrer-Policy"] = "no-referrer"
