@@ -23,7 +23,16 @@ try {
     if(new URL(route.request().url()).origin!==base) {outbound.push(route.request().url());return route.abort();}
     return route.continue();
   });
-  await page.goto(base+'/workspace');
+  const workspaceResponse = await page.goto(base+'/workspace');
+  assert.equal(workspaceResponse.status(),200);
+  assert.equal(workspaceResponse.headers()['x-robots-tag'],'noindex, nofollow');
+  assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'),'noindex, nofollow');
+  const iconUrl = await page.locator('link[rel="icon"]').getAttribute('href');
+  assert.equal(iconUrl,'/assets/favicon.svg');
+  const iconResponse = await page.request.get(new URL(iconUrl,base).href);
+  assert.equal(iconResponse.status(),200);
+  assert.match(iconResponse.headers()['content-type'],/^image\/svg\+xml/);
+  assert.match(await iconResponse.text(),/<svg[\s>]/);
   const login = async token=>{
     await page.getByLabel('Workspace token').fill(token);
     await page.getByRole('button',{name:'Open workspace'}).click();
